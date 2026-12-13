@@ -2371,17 +2371,25 @@ class MainActivity : AppCompatActivity() {
     }
 
     internal fun showArticleDialog(title: String, content: String) {
-        val dialogView = layoutInflater.inflate(R.layout.dialog_article, null)
+        val dialogView = layoutInflater.inflate(R.layout.dialog_confirm_data_reset, null)
         val dialog = AlertDialog.Builder(this).setView(dialogView).create()
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
-        dialogView.findViewById<TextView>(R.id.tv_article_title).text = title
-        dialogView.findViewById<TextView>(R.id.tv_article_content).text = content
+        dialogView.findViewById<TextView>(R.id.tv_confirm_title).text = title
+        dialogView.findViewById<TextView>(R.id.tv_confirm_message).text = content
+        dialogView.findViewById<ImageView>(R.id.iv_confirm_icon).setImageResource(R.drawable.ic_info_modern)
 
-        val btnOk = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btn_article_ok)
+        val checkBox = dialogView.findViewById<com.google.android.material.checkbox.MaterialCheckBox>(R.id.cb_confirm_option)
+        checkBox.visibility = View.GONE
+
+        val btnOk = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btn_confirm_yes)
+        btnOk.text = "Harika, Anladım"
         btnOk.setOnClickListener {
             dialog.dismiss()
         }
+
+        val btnCancel = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btn_confirm_no)
+        btnCancel.visibility = View.GONE
 
         dialog.show()
     }
