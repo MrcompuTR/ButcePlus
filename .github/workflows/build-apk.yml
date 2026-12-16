@@ -18,7 +18,7 @@ jobs:
         fetch-depth: 0
 
     - name: Set up JDK 17
-      uses: actions/setup-java@v4
+      uses: actions/setup-java@v3
       with:
         distribution: 'temurin'
         java-version: '17'
@@ -37,7 +37,7 @@ jobs:
         echo "TAG_NAME=${TAG_NAME}" >> $GITHUB_OUTPUT
 
     - name: Create Automatic GitHub Release
-      uses: softprops/action-gh-release@v2
+      uses: softprops/action-gh-release@v1
       with:
         tag_name: ${{ steps.tag.outputs.TAG_NAME }}
         name: "Bütçe Plus ${{ steps.tag.outputs.TAG_NAME }}"
