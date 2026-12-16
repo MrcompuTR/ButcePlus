@@ -63,7 +63,7 @@ class EngagementWorker(private val context: Context, params: WorkerParameters) :
 
             val df = DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale("tr", "TR")))
 
-            val selectedTopic: EngagementTopic = if (lastTotal > 0.0 && !recentTitles.any { it.contains("Aylık Gider Analizi", true) || it.contains("İlerleme", true) }) {
+            val selectedTopic: EngagementTopic? = if (lastTotal > 0.0 && !recentTitles.any { it.contains("Analizi", true) || it.contains("İlerleme", true) || it.contains("Raporu", true) }) {
                 val diff = currentTotal - lastTotal
                 val percent = (kotlin.math.abs(diff) / lastTotal) * 100
                 val percentStr = String.format(Locale("tr", "TR"), "%.1f", percent)
@@ -90,6 +90,10 @@ class EngagementWorker(private val context: Context, params: WorkerParameters) :
                     )
                 }
             } else {
+                null
+            }
+            
+            val finalTopic = selectedTopic ?: run {
                 // Alternatif Uzman İpuçları Havuzu (Son 30 günde gönderilmeyenler)
                 val candidateTopics = listOf(
                     EngagementTopic(
@@ -120,7 +124,7 @@ class EngagementWorker(private val context: Context, params: WorkerParameters) :
                 }
             }
 
-            showEngagementNotification(selectedTopic.title, selectedTopic.message, selectedTopic.content)
+            showEngagementNotification(finalTopic.title, finalTopic.message, finalTopic.content)
         } catch (e: Exception) {
             e.printStackTrace()
         }
