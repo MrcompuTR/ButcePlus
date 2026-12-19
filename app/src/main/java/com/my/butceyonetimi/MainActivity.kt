@@ -2211,15 +2211,8 @@ class MainActivity : AppCompatActivity() {
                 connection.setRequestProperty("Accept", "application/vnd.github.v3+json")
                 
                 if (connection.responseCode == 200) {
-                    val reader = java.io.BufferedReader(java.io.InputStreamReader(connection.inputStream))
-                    val response = StringBuilder()
-                    var line: String?
-                    while (reader.readLine().also { line = reader.readLine() } != null) {
-                        response.append(line)
-                    }
-                    reader.close()
+                    val jsonStr = connection.inputStream.bufferedReader().use { it.readText() }
                     
-                    val jsonStr = response.toString()
                     val nameTag = "\"name\":\""
                     val startIndex = jsonStr.indexOf(nameTag)
                     if (startIndex != -1) {
