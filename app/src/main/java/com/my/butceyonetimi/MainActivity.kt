@@ -2231,15 +2231,7 @@ class MainActivity : AppCompatActivity() {
 
                             withContext(Dispatchers.Main) {
                                 if (latestNum > currentNum) {
-                                    AlertDialog.Builder(this@MainActivity)
-                                        .setTitle("🚀 Yeni Güncelleme Yayında ($latestTag)")
-                                        .setMessage("Bütçe Plus uygulamasının yeni bir sürümü yayınlandı! İndirmek ve yeni özellikleri kullanmak ister misiniz?")
-                                        .setPositiveButton("İndir ve Yükle") { _, _ ->
-                                            val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/muratbey68/ButcePlus/releases"))
-                                            startActivity(browserIntent)
-                                        }
-                                        .setNegativeButton("Daha Sonra", null)
-                                        .show()
+                                    showUpdateAvailableDialog(latestTag)
                                 } else {
                                     showCustomToast("Tebrikler, Bütçe Plus uygulamanız en son sürümde! (v$currentVersionName)")
                                 }
@@ -2256,6 +2248,84 @@ class MainActivity : AppCompatActivity() {
                     showCustomToast("Güncelleme kontrol edilemedi. Lütfen internet bağlantınızı kontrol edin.")
                 }
             }
+        }
+    }
+
+    private fun showUpdateAvailableDialog(latestTag: String) {
+        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_update_available, null)
+        val dialog = AlertDialog.Builder(this).setView(dialogView).create()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        dialogView.findViewById<TextView>(R.id.tv_update_title).text = "🚀 Yeni Sürüm ($latestTag) Yayında!"
+        dialogView.findViewById<TextView>(R.id.tv_update_message).text = "Bütçe Plus uygulamasının $latestTag sürümü yayınlandı. Şimdi arka planda indirip otomatik kurmak ister misiniz?"
+
+        dialogView.findViewById<MaterialButton>(R.id.btn_download_install).setOnClickListener {
+            dialog.dismiss()
+            downloadAndInstallUpdate()
+        }
+
+        dialogView.findViewById<MaterialButton>(R.id.btn_cancel_update).setOnClickListener {
+            dialog.dismiss()
+        }
+
+        dialog.show()
+    }
+
+    private fun downloadAndInstallUpdate() {
+        showCustomToast("Güncelleme indiriliyor...")
+        val apkUrl = "https://github.com/muratbey68/ButcePlus/releases/latest/download/app-debug.apk"
+        
+        val request = android.app.DownloadManager.Request(Uri.parse(apkUrl)).apply {
+            setTitle("Bütçe Plus Güncelleme")
+            setDescription("Yeni sürüm indiriliyor...")
+            setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            setDestinationInExternalFilesDir(this@MainActivity, android.os.Environment.DIRECTORY_DOWNLOADS, "butce_plus_update.apk")
+            setAllowedOverMetered(true)
+            setAllowedOverRoaming(true)
+        }
+
+        val downloadManager = getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
+        val downloadId = downloadManager.enqueue(request)
+
+        val onComplete = object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                val id = intent?.getLongExtra(android.app.DownloadManager.EXTRA_DOWNLOAD_ID, -1) ?: -1
+                if (downloadId == id) {
+                    try {
+                        unregisterReceiver(this)
+                    } catch (e: Exception) {}
+
+                    val file = java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS), "butce_plus_update.apk")
+                    if (file.exists()) {
+                        installApk(file)
+                    } else {
+                        showCustomToast("Güncelleme dosyası bulunamadı.")
+                    }
+                }
+            }
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(onComplete, android.content.IntentFilter(android.app.DownloadManager.ACTION_DOWNLOAD_SUCCESSFUL), Context.RECEIVER_EXPORTED)
+        } else {
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            registerReceiver(onComplete, android.content.IntentFilter(android.app.DownloadManager.ACTION_DOWNLOAD_SUCCESSFUL))
+        }
+    }
+
+    private fun installApk(file: java.io.File) {
+        try {
+            val uri = androidx.core.content.FileProvider.getUriForFile(this, "${packageName}.fileprovider", file)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+        } catch (e: Exception) {
+            showCustomToast("Yükleme başlatılamadı: ${e.localizedMessage}")
+            val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/muratbey68/ButcePlus/releases/latest"))
+            startActivity(browserIntent)
         }
     }
 
