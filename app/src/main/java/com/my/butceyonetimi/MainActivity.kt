@@ -1040,6 +1040,54 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private var hasCheckedForUpdatesThisSession = false
+
+    override fun onResume() {
+        super.onResume()
+        if (!hasCheckedForUpdatesThisSession) {
+            hasCheckedForUpdatesThisSession = true
+            checkForUpdatesSilently()
+        }
+    }
+
+    private fun checkForUpdatesSilently() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val url = java.net.URL("https://api.github.com/repos/muratbey68/ButcePlus/tags")
+                val connection = url.openConnection() as java.net.HttpURLConnection
+                connection.requestMethod = "GET"
+                connection.setRequestProperty("Accept", "application/vnd.github.v3+json")
+                
+                if (connection.responseCode == 200) {
+                    val jsonStr = connection.inputStream.bufferedReader().use { it.readText() }
+                    val nameTag = "\"name\":\""
+                    val startIndex = jsonStr.indexOf(nameTag)
+                    if (startIndex != -1) {
+                        val endIndex = jsonStr.indexOf("\"", startIndex + nameTag.length)
+                        if (endIndex != -1) {
+                            val latestTag = jsonStr.substring(startIndex + nameTag.length, endIndex)
+                            val latestNum = latestTag.replace(Regex("[^0-9]"), "").toIntOrNull() ?: 0
+                            
+                            val (currentVersionName, currentCode) = try {
+                                val pInfo = packageManager.getPackageInfo(packageName, 0)
+                                val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) pInfo.longVersionCode else pInfo.versionCode.toLong()
+                                Pair(pInfo.versionName ?: "1.0.0", code)
+                            } catch (e: Exception) { Pair("1.0.0", 0L) }
+                            
+                            val currentNum = currentVersionName.replace(Regex("[^0-9]"), "").toIntOrNull() ?: currentCode.toInt()
+
+                            withContext(Dispatchers.Main) {
+                                if (latestNum > currentNum) {
+                                    showUpdateAvailableDialog(latestTag)
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (e: Exception) {}
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

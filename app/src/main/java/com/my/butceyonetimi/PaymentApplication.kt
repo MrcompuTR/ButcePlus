@@ -25,6 +25,27 @@ class PaymentApplication : Application() {
         SoundManager.init(this)
         SettingsFragment.applyTheme(this)
         scheduleEngagementNotifications()
+        scheduleUpdateCheck()
+    }
+
+    private fun scheduleUpdateCheck() {
+        try {
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build()
+
+            val updateWork = PeriodicWorkRequestBuilder<UpdateCheckWorker>(12, TimeUnit.HOURS)
+                .setConstraints(constraints)
+                .build()
+
+            WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+                "ButecePlusUpdateCheckWork",
+                ExistingPeriodicWorkPolicy.KEEP,
+                updateWork
+            )
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
     }
 
     private fun scheduleEngagementNotifications() {
