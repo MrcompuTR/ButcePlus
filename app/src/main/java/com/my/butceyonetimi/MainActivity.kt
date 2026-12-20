@@ -778,6 +778,12 @@ class MainActivity : AppCompatActivity() {
         SettingsFragment.applyThemeToActivity(this)
         super.onCreate(savedInstanceState)
 
+        // Eski güncelleme apk dosyasını temizle
+        try {
+            val oldFile = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "butce_plus_update.apk")
+            if (oldFile.exists()) oldFile.delete()
+        } catch (e: Exception) {}
+
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 // Kılavuz aktifken geri tuşuna basılırsa kılavuzu bitir
