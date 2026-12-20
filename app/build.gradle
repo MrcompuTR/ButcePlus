@@ -127,6 +127,10 @@ tasks.register('sendApkToTailscale', Exec) {
     group = "delivery"
     description = "Debug APK dosyasını Tailscale üzerinden gönderir ve GitHub'a push yapar."
 
+    if (System.getenv("CI") != null) {
+        enabled = false
+    }
+
     // APK dosyasının yolu
     def apkPath = "${buildDir}/outputs/apk/debug/app-debug.apk"
 
