@@ -2360,6 +2360,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun installApk(file: java.io.File) {
         try {
+            if (file.length() < 1024 * 500) {
+                showCustomToast("İndirilen güncelleme dosyası geçersiz veya eksik.")
+                val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/muratbey68/ButcePlus/releases/latest"))
+                startActivity(browserIntent)
+                return
+            }
+
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 if (!packageManager.canRequestPackageInstalls()) {
                     showCustomToast("Lütfen 'Bilinmeyen Uygulamaları Yükle' iznini onaylayın.")
@@ -2374,6 +2381,7 @@ class MainActivity : AppCompatActivity() {
                 setDataAndType(uri, "application/vnd.android.package-archive")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                clipData = android.content.ClipData.newRawUri("", uri)
             }
             startActivity(intent)
         } catch (e: Exception) {
