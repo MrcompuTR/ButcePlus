@@ -134,7 +134,7 @@ tasks.register('sendApkToTailscale', Exec) {
         \$dateStr = Get-Date -Format 'yyyy-MM-dd HH:mm'
         git commit -m "Auto-update build and APK: \$dateStr" -ErrorAction SilentlyContinue
         
-        \$newVersion = "v${VERSION_NAME}"
+        \$newVersion = 'v${VERSION_NAME}'
         Write-Host "Yeni surum etiketi basiliyor: \$newVersion" -ForegroundColor Cyan
         git tag \$newVersion
         
