@@ -80,7 +80,6 @@
                 android:text="Daha Sonra"
                 android:textAllCaps="false"
                 android:textSize="15sp"
-                app:strokeColor="#F44336"
                 android:textColor="#F44336"
                 app:cornerRadius="18dp" />
 
