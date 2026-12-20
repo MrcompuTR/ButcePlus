@@ -99,6 +99,7 @@ class MainActivity : AppCompatActivity() {
     private var isRecreating = false
     private var bellAnimationJob: kotlinx.coroutines.Job? = null
     private var notificationDialog: AlertDialog? = null
+    private var hasCheckedForUpdatesThisSession = false
 
     // ---- Kılavuz / Tutorial ----
     private var isTutorialActive = false
@@ -689,6 +690,12 @@ class MainActivity : AppCompatActivity() {
         // Bildirim izinlerini kontrol et
         checkNotificationPermissionStatus()
 
+        // Uygulama açılışında sessiz güncelleme kontrolü yap
+        if (!hasCheckedForUpdatesThisSession) {
+            hasCheckedForUpdatesThisSession = true
+            checkForUpdatesSilently()
+        }
+
         // Bildirim izni yoksa, sistem diyalogu henüz sorulmamışsa ve "tekrar gösterme" işaretlenmemişse diyaloğu göster
         val isNotificationEnabled = NotificationManagerCompat.from(this).areNotificationsEnabled()
         val prefs = getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE)
@@ -1037,16 +1044,6 @@ class MainActivity : AppCompatActivity() {
         val isFirstLaunchDone = prefs.getBoolean(Constants.KEY_FIRST_LAUNCH_DONE, false)
         if (!isFirstLaunchDone) {
             startInAppTutorial()
-        }
-    }
-
-    private var hasCheckedForUpdatesThisSession = false
-
-    override fun onResume() {
-        super.onResume()
-        if (!hasCheckedForUpdatesThisSession) {
-            hasCheckedForUpdatesThisSession = true
-            checkForUpdatesSilently()
         }
     }
 
