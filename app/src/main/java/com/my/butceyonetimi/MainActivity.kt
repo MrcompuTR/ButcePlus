@@ -2360,6 +2360,15 @@ class MainActivity : AppCompatActivity() {
 
     private fun installApk(file: java.io.File) {
         try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                if (!packageManager.canRequestPackageInstalls()) {
+                    showCustomToast("Lütfen 'Bilinmeyen Uygulamaları Yükle' iznini onaylayın.")
+                    val permissionIntent = Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))
+                    startActivity(permissionIntent)
+                    return
+                }
+            }
+
             val uri = androidx.core.content.FileProvider.getUriForFile(this, "${packageName}.fileprovider", file)
             val intent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, "application/vnd.android.package-archive")
