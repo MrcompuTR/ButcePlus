@@ -47,5 +47,6 @@ jobs:
         name: "Bütçe Plus ${{ steps.tag.outputs.TAG_NAME }}"
         body: "Otomatik Bütçe Plus Güncelleme Paketi (${{ steps.tag.outputs.TAG_NAME }})"
         files: app/build/outputs/apk/debug/app-debug.apk
+        make_latest: true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
