@@ -33,11 +33,11 @@ jobs:
     - name: Build Debug APK
       run: ./gradlew assembleDebug --no-daemon
 
-    - name: Generate Automatic Tag
+    - name: Generate Automatic Tag from gradle.properties
       id: tag
       run: |
-        COMMIT_COUNT=$(git rev-list --count HEAD)
-        TAG_NAME="v1.0.${COMMIT_COUNT}"
+        VERSION=$(grep "VERSION_NAME" gradle.properties | cut -d'=' -f2 | tr -d '\r')
+        TAG_NAME="v${VERSION}"
         echo "TAG_NAME=${TAG_NAME}" >> $GITHUB_OUTPUT
 
     - name: Create Automatic GitHub Release
