@@ -79,7 +79,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="• Kaynak: GitHub (muratbey68/ButcePlus)\n• Sistem: Otomatik Sürüm &amp; Build Doğrulama\n• Kontrol: Bütçe Plus güncellemeleri resmi GitHub sürümleri üzerinden denetlenir ve her yeni özellikte tek tıkla cihazınıza indirilebilir."
+                    android:text="• Kaynak: GitHub (MrcompuTR/ButcePlus)\n• Sistem: Otomatik Sürüm &amp; Build Doğrulama\n• Kontrol: Bütçe Plus güncellemeleri resmi GitHub sürümleri üzerinden denetlenir ve her yeni özellikte tek tıkla cihazınıza indirilebilir."
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:textAppearance="@style/TextAppearance.Material3.BodySmall"
                     android:lineSpacingExtra="4dp" />

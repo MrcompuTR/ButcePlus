@@ -46,7 +46,7 @@ class AboutFragment : Fragment() {
         requireContext().showCustomToast("Güncellemeler kontrol ediliyor...")
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val url = java.net.URL("https://api.github.com/repos/muratbey68/ButcePlus/releases/latest")
+                val url = java.net.URL("https://api.github.com/repos/MrcompuTR/ButcePlus/releases/latest")
                 val connection = url.openConnection() as java.net.HttpURLConnection
                 connection.requestMethod = "GET"
                 connection.setRequestProperty("Accept", "application/vnd.github.v3+json")
@@ -77,7 +77,7 @@ class AboutFragment : Fragment() {
                                         .setTitle("Yeni Güncelleme Bulundu ($latestVersion)")
                                         .setMessage("Bütçe Plus uygulamasının yeni bir sürümü yayınlandı. İndirmek ister misiniz?")
                                         .setPositiveButton("İndir") { _, _ ->
-                                            val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/muratbey68/ButcePlus/releases/latest"))
+                                            val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/MrcompuTR/ButcePlus/releases/latest"))
                                             startActivity(browserIntent)
                                         }
                                         .setNegativeButton("İptal", null)

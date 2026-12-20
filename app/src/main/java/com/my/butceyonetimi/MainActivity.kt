@@ -1056,7 +1056,7 @@ class MainActivity : AppCompatActivity() {
     private fun checkForUpdatesSilently() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val url = java.net.URL("https://api.github.com/repos/muratbey68/ButcePlus/tags")
+                val url = java.net.URL("https://api.github.com/repos/MrcompuTR/ButcePlus/tags")
                 val connection = url.openConnection() as java.net.HttpURLConnection
                 connection.requestMethod = "GET"
                 connection.setRequestProperty("Accept", "application/vnd.github.v3+json")
@@ -2256,7 +2256,7 @@ class MainActivity : AppCompatActivity() {
         showCustomToast("Güncellemeler kontrol ediliyor...")
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val url = java.net.URL("https://api.github.com/repos/muratbey68/ButcePlus/tags")
+                val url = java.net.URL("https://api.github.com/repos/MrcompuTR/ButcePlus/tags")
                 val connection = url.openConnection() as java.net.HttpURLConnection
                 connection.requestMethod = "GET"
                 connection.setRequestProperty("Accept", "application/vnd.github.v3+json")
@@ -2324,50 +2324,45 @@ class MainActivity : AppCompatActivity() {
 
     private fun downloadAndInstallUpdate() {
         showCustomToast("Güncelleme indiriliyor...")
-        val apkUrl = "https://github.com/muratbey68/ButcePlus/releases/latest/download/app-debug.apk"
-        
-        val file = java.io.File(
-            android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS),
-            "butce_plus_update.apk"
-        )
-        if (file.exists()) file.delete()
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val apkUrl = "https://github.com/MrcompuTR/ButcePlus/releases/latest/download/app-debug.apk"
+                val url = java.net.URL(apkUrl)
+                val connection = url.openConnection() as java.net.HttpURLConnection
+                connection.instanceFollowRedirects = true
+                connection.connect()
+                
+                val inputStream = connection.inputStream
+                val file = java.io.File(cacheDir, "butce_plus_update.apk")
+                if (file.exists()) file.delete()
 
-        val request = android.app.DownloadManager.Request(Uri.parse(apkUrl)).apply {
-            setTitle("Bütçe Plus Güncelleme")
-            setDescription("Yeni sürüm indiriliyor...")
-            setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, "butce_plus_update.apk")
-            setAllowedOverMetered(true)
-            setAllowedOverRoaming(true)
-        }
+                val outputStream = java.io.FileOutputStream(file)
+                val buffer = ByteArray(8192)
+                var bytesRead: Int
+                while (inputStream.read(buffer).also { bytesRead = it } != -1) {
+                    outputStream.write(buffer, 0, bytesRead)
+                }
+                outputStream.flush()
+                outputStream.close()
+                inputStream.close()
+                connection.disconnect()
 
-        val downloadManager = getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
-        val downloadId = downloadManager.enqueue(request)
-
-        val onComplete = object : android.content.BroadcastReceiver() {
-            override fun onReceive(context: Context?, intent: Intent?) {
-                val id = intent?.getLongExtra(android.app.DownloadManager.EXTRA_DOWNLOAD_ID, -1) ?: -1
-                if (downloadId == id) {
-                    try {
-                        unregisterReceiver(this)
-                    } catch (e: Exception) {}
-
+                withContext(Dispatchers.Main) {
                     if (file.exists() && file.length() > 1024 * 500) {
                         installApk(file)
                     } else {
                         showCustomToast("İndirilen dosya geçersiz. Tarayıcıya yönlendiriliyor...")
-                        val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/muratbey68/ButcePlus/releases/latest"))
+                        val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/MrcompuTR/ButcePlus/releases/latest"))
                         startActivity(browserIntent)
                     }
                 }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    showCustomToast("İndirme hatası: ${e.localizedMessage}")
+                    val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/MrcompuTR/ButcePlus/releases/latest"))
+                    startActivity(browserIntent)
+                }
             }
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(onComplete, android.content.IntentFilter(android.app.DownloadManager.ACTION_DOWNLOAD_COMPLETE), Context.RECEIVER_EXPORTED)
-        } else {
-            @Suppress("UnspecifiedRegisterReceiverFlag")
-            registerReceiver(onComplete, android.content.IntentFilter(android.app.DownloadManager.ACTION_DOWNLOAD_COMPLETE))
         }
     }
 
@@ -2375,7 +2370,7 @@ class MainActivity : AppCompatActivity() {
         try {
             if (file.length() < 1024 * 500) {
                 showCustomToast("İndirilen güncelleme dosyası geçersiz veya eksik.")
-                val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/muratbey68/ButcePlus/releases/latest"))
+                val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/MrcompuTR/ButcePlus/releases/latest"))
                 startActivity(browserIntent)
                 return
             }
@@ -2399,7 +2394,7 @@ class MainActivity : AppCompatActivity() {
             startActivity(intent)
         } catch (e: Exception) {
             showCustomToast("Yükleme başlatılamadı: ${e.localizedMessage}")
-            val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/muratbey68/ButcePlus/releases/latest"))
+            val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/MrcompuTR/ButcePlus/releases/latest"))
             startActivity(browserIntent)
         }
     }
