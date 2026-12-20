@@ -2317,54 +2317,31 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun downloadAndInstallUpdate() {
-        showCustomToast("Güncelleme hazırlanıyor...")
+        showCustomToast("Güncelleme indiriliyor...")
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val initialUrl = "https://github.com/muratbey68/ButcePlus/releases/latest/download/app-debug.apk"
-                val url = java.net.URL(initialUrl)
+                val apkUrl = "https://github.com/muratbey68/ButcePlus/releases/latest/download/app-debug.apk"
+                val url = java.net.URL(apkUrl)
                 val connection = url.openConnection() as java.net.HttpURLConnection
                 connection.instanceFollowRedirects = true
                 connection.connect()
-                val finalUrl = connection.url.toString()
+                
+                val inputStream = connection.inputStream
+                val file = java.io.File(cacheDir, "butce_plus_update.apk")
+                if (file.exists()) file.delete()
+
+                val outputStream = java.io.FileOutputStream(file)
+                val buffer = ByteArray(8192)
+                var bytesRead: Int
+                while (inputStream.read(buffer).also { bytesRead = it } != -1) {
+                    outputStream.write(buffer, 0, bytesRead)
+                }
+                outputStream.flush()
+                outputStream.close()
+                inputStream.close()
                 connection.disconnect()
 
                 withContext(Dispatchers.Main) {
-                    startActualDownload(finalUrl)
-                }
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/muratbey68/ButcePlus/releases/latest"))
-                    startActivity(browserIntent)
-                }
-            }
-        }
-    }
-
-    private fun startActualDownload(apkUrl: String) {
-        showCustomToast("Güncelleme indiriliyor...")
-        val file = java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS), "butce_plus_update.apk")
-        if (file.exists()) file.delete()
-
-        val request = android.app.DownloadManager.Request(Uri.parse(apkUrl)).apply {
-            setTitle("Bütçe Plus Güncelleme")
-            setDescription("Yeni sürüm indiriliyor...")
-            setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            setDestinationInExternalFilesDir(this@MainActivity, android.os.Environment.DIRECTORY_DOWNLOADS, "butce_plus_update.apk")
-            setAllowedOverMetered(true)
-            setAllowedOverRoaming(true)
-        }
-
-        val downloadManager = getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
-        val downloadId = downloadManager.enqueue(request)
-
-        val onComplete = object : android.content.BroadcastReceiver() {
-            override fun onReceive(context: Context?, intent: Intent?) {
-                val id = intent?.getLongExtra(android.app.DownloadManager.EXTRA_DOWNLOAD_ID, -1) ?: -1
-                if (downloadId == id) {
-                    try {
-                        unregisterReceiver(this)
-                    } catch (e: Exception) {}
-
                     if (file.exists() && file.length() > 1024 * 500) {
                         installApk(file)
                     } else {
@@ -2373,14 +2350,13 @@ class MainActivity : AppCompatActivity() {
                         startActivity(browserIntent)
                     }
                 }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    showCustomToast("İndirme hatası: ${e.localizedMessage}")
+                    val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/muratbey68/ButcePlus/releases/latest"))
+                    startActivity(browserIntent)
+                }
             }
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(onComplete, android.content.IntentFilter(android.app.DownloadManager.ACTION_DOWNLOAD_COMPLETE), Context.RECEIVER_EXPORTED)
-        } else {
-            @Suppress("UnspecifiedRegisterReceiverFlag")
-            registerReceiver(onComplete, android.content.IntentFilter(android.app.DownloadManager.ACTION_DOWNLOAD_COMPLETE))
         }
     }
 
