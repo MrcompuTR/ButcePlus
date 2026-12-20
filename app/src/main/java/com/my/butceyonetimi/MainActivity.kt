@@ -2317,9 +2317,34 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun downloadAndInstallUpdate() {
+        showCustomToast("Güncelleme hazırlanıyor...")
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val initialUrl = "https://github.com/muratbey68/ButcePlus/releases/latest/download/app-debug.apk"
+                val url = java.net.URL(initialUrl)
+                val connection = url.openConnection() as java.net.HttpURLConnection
+                connection.instanceFollowRedirects = true
+                connection.connect()
+                val finalUrl = connection.url.toString()
+                connection.disconnect()
+
+                withContext(Dispatchers.Main) {
+                    startActualDownload(finalUrl)
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/muratbey68/ButcePlus/releases/latest"))
+                    startActivity(browserIntent)
+                }
+            }
+        }
+    }
+
+    private fun startActualDownload(apkUrl: String) {
         showCustomToast("Güncelleme indiriliyor...")
-        val apkUrl = "https://github.com/muratbey68/ButcePlus/releases/latest/download/app-debug.apk"
-        
+        val file = java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS), "butce_plus_update.apk")
+        if (file.exists()) file.delete()
+
         val request = android.app.DownloadManager.Request(Uri.parse(apkUrl)).apply {
             setTitle("Bütçe Plus Güncelleme")
             setDescription("Yeni sürüm indiriliyor...")
@@ -2340,11 +2365,12 @@ class MainActivity : AppCompatActivity() {
                         unregisterReceiver(this)
                     } catch (e: Exception) {}
 
-                    val file = java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS), "butce_plus_update.apk")
-                    if (file.exists()) {
+                    if (file.exists() && file.length() > 1024 * 500) {
                         installApk(file)
                     } else {
-                        showCustomToast("Güncelleme dosyası bulunamadı.")
+                        showCustomToast("İndirilen dosya geçersiz. Tarayıcıya yönlendiriliyor...")
+                        val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/muratbey68/ButcePlus/releases/latest"))
+                        startActivity(browserIntent)
                     }
                 }
             }
