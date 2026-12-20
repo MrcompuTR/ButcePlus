@@ -30,6 +30,14 @@
           }
         },
         {
+          "client_id": "706065997422-fdsu79sg6grcbm32j88qjgmpr9i3pqhf.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.my.butceyonetimi",
+            "certificate_hash": "5e8f16062ea3cd2c4a0d547876baa6f38cabf625"
+          }
+        },
+        {
           "client_id": "706065997422-i223m12941qgjrpfgj90c3odkiduq8sh.apps.googleusercontent.com",
           "client_type": 3
         }
