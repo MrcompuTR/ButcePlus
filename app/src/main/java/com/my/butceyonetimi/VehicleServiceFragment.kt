@@ -528,10 +528,10 @@ class VehicleServiceFragment : Fragment() {
         if (reminderToEdit != null) {
             dialogBinding.tvDialogTitle.text = "Hatırlatıcıyı Düzenle"
             dialogBinding.tilServiceName.editText?.setText(reminderToEdit.serviceName)
-            dialogBinding.tilReminderDays.editText?.setText(reminderToEdit.reminderDays.toString())
             dialogBinding.etServiceNote.setText(reminderToEdit.note)
             dialogBinding.btnSaveService.text = "Güncelle"
-            
+        }
+
         val reminderCalendar = Calendar.getInstance()
         if (reminderToEdit != null) {
             if (reminderToEdit.reminderDate > 0L) {
@@ -549,13 +549,6 @@ class VehicleServiceFragment : Fragment() {
         }
         var reminderSelection = reminderCalendar.timeInMillis
         dialogBinding.tvSelectedReminderDateTime.text = sdf.format(Date(reminderSelection))
-
-        if (reminderToEdit != null) {
-            dialogBinding.tvDialogTitle.text = "Hatırlatıcıyı Düzenle"
-            dialogBinding.tilServiceName.editText?.setText(reminderToEdit.serviceName)
-            dialogBinding.etServiceNote.setText(reminderToEdit.note)
-            dialogBinding.btnSaveService.text = "Güncelle"
-        }
 
         fun setupClearIcon(til: com.google.android.material.textfield.TextInputLayout) {
             val editText = til.editText ?: return
