@@ -567,8 +567,7 @@ class VehicleServiceFragment : Fragment() {
             reminderCalendar.add(Calendar.DAY_OF_YEAR, -1)
         }
         var reminderSelection = reminderCalendar.timeInMillis
-        val tvSelectedReminderDateTime = dialogBinding.root.findViewById<TextView>(R.id.tv_selected_reminder_date_time)
-        tvSelectedReminderDateTime?.text = sdf.format(Date(reminderSelection))
+        dialogBinding.tvSelectedReminderDateTime.text = sdf.format(Date(reminderSelection))
 
         if (reminderToEdit != null) {
             dialogBinding.tvDialogTitle.text = "Hatırlatıcıyı Düzenle"
@@ -576,19 +575,14 @@ class VehicleServiceFragment : Fragment() {
             dialogBinding.etServiceNote.setText(reminderToEdit.note)
             dialogBinding.btnSaveService.text = "Güncelle"
             
-            val layoutReminderDateTime = dialogBinding.root.findViewById<View>(R.id.layout_reminder_date_time)
             if (reminderToEdit.reminderDays > 0 || reminderToEdit.reminderDate > 0L) {
-                val cbPreReminder = dialogBinding.root.findViewById<com.google.android.material.checkbox.MaterialCheckBox>(R.id.cb_pre_reminder)
-                cbPreReminder?.isChecked = true
-                layoutReminderDateTime?.visibility = View.VISIBLE
+                dialogBinding.cbPreReminder.isChecked = true
+                dialogBinding.layoutReminderDateTime.visibility = View.VISIBLE
             }
         }
 
-        val cbPreReminder = dialogBinding.root.findViewById<com.google.android.material.checkbox.MaterialCheckBox>(R.id.cb_pre_reminder)
-        val layoutReminderDateTime = dialogBinding.root.findViewById<View>(R.id.layout_reminder_date_time)
-        
-        cbPreReminder?.setOnCheckedChangeListener { _, isChecked ->
-            layoutReminderDateTime?.visibility = if (isChecked) View.VISIBLE else View.GONE
+        dialogBinding.cbPreReminder.setOnCheckedChangeListener { _, isChecked ->
+            dialogBinding.layoutReminderDateTime.visibility = if (isChecked) View.VISIBLE else View.GONE
         }
 
         // Add end icon visibility / TextWatcher logic for til_service_name and til_reminder_days
@@ -627,27 +621,25 @@ class VehicleServiceFragment : Fragment() {
             }
         }
 
-        val btnSelectReminderDate = dialogBinding.root.findViewById<View>(R.id.btn_select_reminder_date)
-        btnSelectReminderDate?.setOnClickListener {
+        dialogBinding.btnSelectReminderDate.setOnClickListener {
             showWheelDatePickerDialog(reminderCalendar) { isCleared ->
                 if (!isCleared) {
                     reminderSelection = reminderCalendar.timeInMillis
-                    tvSelectedReminderDateTime?.text = sdf.format(Date(reminderSelection))
+                    dialogBinding.tvSelectedReminderDateTime.text = sdf.format(Date(reminderSelection))
                 }
             }
         }
 
-        val btnSelectReminderTime = dialogBinding.root.findViewById<View>(R.id.btn_select_reminder_time)
-        btnSelectReminderTime?.setOnClickListener {
+        dialogBinding.btnSelectReminderTime.setOnClickListener {
             showWheelTimePickerDialog(reminderCalendar) {
                 reminderSelection = reminderCalendar.timeInMillis
-                tvSelectedReminderDateTime?.text = sdf.format(Date(reminderSelection))
+                dialogBinding.tvSelectedReminderDateTime.text = sdf.format(Date(reminderSelection))
             }
         }
 
         dialogBinding.btnSaveService.setOnClickListener {
             val name = dialogBinding.tilServiceName.editText?.text.toString()
-            val isPreReminder = cbPreReminder?.isChecked == true
+            val isPreReminder = dialogBinding.cbPreReminder.isChecked
 
             if (name.isBlank() || selectedVehicleId == null) {
                 val errorMsg = if (selectedVehicleId == null) "Lütfen bir araç seçin" else "Lütfen tüm alanları doldurun"
