@@ -68,6 +68,10 @@ class VehicleHomeFragment : Fragment() {
         binding.fabAddVehicle.setOnClickListener {
             showAddEditVehicleDialog()
         }
+
+        binding.cardDriverLicense.setOnClickListener {
+            showAddEditDriverLicenseDialog(viewModel.driverLicense.value)
+        }
     }
 
     override fun onResume() {
@@ -143,6 +147,27 @@ class VehicleHomeFragment : Fragment() {
             viewModel.selectedItems.collectLatest { selectedItems ->
                 binding.layoutSelectionHeader.findViewById<TextView>(R.id.tv_selection_count)?.text = "${selectedItems.size} seçildi"
                 adapter.setSelectionState(viewModel.isSelectionMode.value, selectedItems)
+            }
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewModel.driverLicense.collectLatest { license ->
+                if (license != null && !license.isDeleted) {
+                    val sdfDate = SimpleDateFormat("dd/MM/yyyy", Locale("tr", "TR"))
+                    val now = System.currentTimeMillis()
+                    val diff = license.expiryDate - now
+                    val days = (diff / (24 * 60 * 60 * 1000)).toInt()
+                    val daysText = when {
+                        days > 0 -> " ($days gün kaldı)"
+                        days == 0 -> " (Bugün son!)"
+                        else -> " (${Math.abs(days)} gün geçti!)"
+                    }
+                    binding.tvLicenseSubtitle.text = "Seri No: ${license.licenseNumber} • Sınıf: ${license.licenseClass}\nSon Geçerlilik: ${sdfDate.format(Date(license.expiryDate))}$daysText"
+                    binding.ivLicenseAction.setImageResource(R.drawable.ic_edit)
+                } else {
+                    binding.tvLicenseSubtitle.text = "Henüz sürücü belgesi eklenmedi. Dokunarak ekleyin."
+                    binding.ivLicenseAction.setImageResource(R.drawable.ic_add_modern)
+                }
             }
         }
 
@@ -989,6 +1014,151 @@ class VehicleHomeFragment : Fragment() {
                     requireContext().showCustomToast("'$finalValue' panoya kopyalandı")
                 }
             }
+        }
+    }
+
+    private fun showAddEditDriverLicenseDialog(license: DriverLicense? = null) {
+        val dialogBinding = com.my.butceyonetimi.databinding.DialogAddDriverLicenseBinding.inflate(layoutInflater)
+        val dialog = AlertDialog.Builder(requireContext())
+            .setView(dialogBinding.root)
+            .create()
+
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        // Belge Sınıfları Dropdown
+        val licenseClasses = arrayOf("B", "A2", "A", "A1", "B1", "C", "C1", "CE", "D", "D1", "F", "G", "Diğer")
+        val classAdapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, licenseClasses)
+        (dialogBinding.tilLicenseClass.editText as? AutoCompleteTextView)?.setAdapter(classAdapter)
+
+        val sdf = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("tr", "TR"))
+        val expiryCalendar = Calendar.getInstance()
+        val reminderCalendar = Calendar.getInstance()
+
+        if (license != null) {
+            expiryCalendar.timeInMillis = license.expiryDate
+            if (license.reminderDate > 0L) {
+                reminderCalendar.timeInMillis = license.reminderDate
+            } else {
+                reminderCalendar.timeInMillis = license.expiryDate
+                reminderCalendar.add(Calendar.DAY_OF_YEAR, -30)
+            }
+        } else {
+            expiryCalendar.add(Calendar.YEAR, 10)
+            expiryCalendar.set(Calendar.HOUR_OF_DAY, 10)
+            expiryCalendar.set(Calendar.MINUTE, 0)
+            expiryCalendar.set(Calendar.SECOND, 0)
+
+            reminderCalendar.timeInMillis = expiryCalendar.timeInMillis
+            reminderCalendar.add(Calendar.MONTH, -1)
+        }
+
+        var expirySelection = expiryCalendar.timeInMillis
+        var reminderSelection = reminderCalendar.timeInMillis
+
+        dialogBinding.tvSelectedExpiryDateTime.text = sdf.format(Date(expirySelection))
+        dialogBinding.tvSelectedLicenseReminderDateTime.text = sdf.format(Date(reminderSelection))
+
+        if (license != null) {
+            dialogBinding.tvDialogTitle.text = "🪪 Sürücü Belgesini Düzenle"
+            dialogBinding.etLicenseNumber.setText(license.licenseNumber)
+            (dialogBinding.tilLicenseClass.editText as? AutoCompleteTextView)?.setText(license.licenseClass, false)
+            dialogBinding.etLicenseNote.setText(license.note)
+            dialogBinding.btnSaveLicense.text = "Güncelle"
+
+            if (license.reminderDate > 0L) {
+                dialogBinding.cbLicensePreReminder.isChecked = true
+                dialogBinding.layoutLicenseReminderDateTime.visibility = View.VISIBLE
+            }
+        }
+
+        dialogBinding.cbLicensePreReminder.setOnCheckedChangeListener { _, isChecked ->
+            dialogBinding.layoutLicenseReminderDateTime.visibility = if (isChecked) View.VISIBLE else View.GONE
+        }
+
+        dialogBinding.btnSelectExpiryDate.setOnClickListener {
+            showWheelDatePickerDialog(expiryCalendar) { isCleared ->
+                if (!isCleared) {
+                    expirySelection = expiryCalendar.timeInMillis
+                    dialogBinding.tvSelectedExpiryDateTime.text = sdf.format(Date(expirySelection))
+                }
+            }
+        }
+
+        dialogBinding.btnSelectExpiryTime.setOnClickListener {
+            showWheelTimePickerDialog(expiryCalendar) {
+                expirySelection = expiryCalendar.timeInMillis
+                dialogBinding.tvSelectedExpiryDateTime.text = sdf.format(Date(expirySelection))
+            }
+        }
+
+        dialogBinding.btnSelectLicenseReminderDate.setOnClickListener {
+            showWheelDatePickerDialog(reminderCalendar) { isCleared ->
+                if (!isCleared) {
+                    reminderSelection = reminderCalendar.timeInMillis
+                    dialogBinding.tvSelectedLicenseReminderDateTime.text = sdf.format(Date(reminderSelection))
+                }
+            }
+        }
+
+        dialogBinding.btnSelectLicenseReminderTime.setOnClickListener {
+            showWheelTimePickerDialog(reminderCalendar) {
+                reminderSelection = reminderCalendar.timeInMillis
+                dialogBinding.tvSelectedLicenseReminderDateTime.text = sdf.format(Date(reminderSelection))
+            }
+        }
+
+        dialogBinding.btnSaveLicense.setOnClickListener {
+            val licenseNumber = dialogBinding.etLicenseNumber.text?.toString()?.trim() ?: ""
+            val licenseClass = dialogBinding.tilLicenseClass.editText?.text?.toString()?.trim() ?: ""
+            val isPreReminder = dialogBinding.cbLicensePreReminder.isChecked
+            val note = dialogBinding.etLicenseNote.text?.toString()?.trim()?.takeIf { it.isNotBlank() }
+
+            if (licenseNumber.isBlank() || licenseClass.isBlank()) {
+                requireContext().showCustomToast("Lütfen Seri No ve Belge Sınıfı alanlarını doldurunuz.")
+                return@setOnClickListener
+            }
+
+            val now = System.currentTimeMillis()
+            if (expirySelection < now) {
+                requireContext().showCustomToast("Son geçerlilik tarihi geçmiş bir zaman olamaz.")
+                return@setOnClickListener
+            }
+
+            val finalReminderDate = if (isPreReminder) reminderSelection else 0L
+
+            if (isPreReminder) {
+                if (finalReminderDate < now) {
+                    requireContext().showCustomToast("Bildirim tarihi geçmiş bir zaman olamaz.")
+                    return@setOnClickListener
+                }
+                if (finalReminderDate >= expirySelection) {
+                    requireContext().showCustomToast("Bildirim tarihi, son geçerlilik tarihinden önce olmalıdır.")
+                    return@setOnClickListener
+                }
+            }
+
+            viewModel.saveDriverLicense(
+                licenseNumber = licenseNumber,
+                licenseClass = licenseClass,
+                expiryDate = expirySelection,
+                reminderDate = finalReminderDate,
+                note = note
+            )
+
+            requireContext().showCustomToast("Sürücü belgesi başarıyla kaydedildi.", R.drawable.uygulama_logosu)
+            dialog.dismiss()
+        }
+
+        dialogBinding.btnCancelLicense.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        dialog.show()
+        val window = dialog.window
+        if (window != null) {
+            val displayMetrics = resources.displayMetrics
+            window.setLayout((displayMetrics.widthPixels * 0.9).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
+            window.setGravity(android.view.Gravity.CENTER)
         }
     }
 

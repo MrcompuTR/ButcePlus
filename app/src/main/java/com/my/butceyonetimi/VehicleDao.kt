@@ -154,4 +154,20 @@ interface VehicleDao {
 
     @Query("DELETE FROM vehicle_services WHERE maintenanceId = :maintenanceId")
     suspend fun deleteRemindersByMaintenance(maintenanceId: Int)
+
+    // Sürücü Belgesi (Ehliyet)
+    @Query("SELECT * FROM driver_licenses WHERE isDeleted = 0 LIMIT 1")
+    fun getDriverLicense(): Flow<DriverLicense?>
+
+    @Query("SELECT * FROM driver_licenses WHERE isDeleted = 0 LIMIT 1")
+    suspend fun getDriverLicenseStatic(): DriverLicense?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertDriverLicense(license: DriverLicense): Long
+
+    @Update
+    suspend fun updateDriverLicense(license: DriverLicense)
+
+    @Query("DELETE FROM driver_licenses")
+    suspend fun deleteAllDriverLicenses()
 }

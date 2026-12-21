@@ -107,3 +107,21 @@ data class VehicleServiceReminder(
     val isDeleted: Boolean = false,
     val note: String? = null
 )
+
+@Entity(
+    tableName = "driver_licenses",
+    indices = [androidx.room.Index(value = ["remoteId"], unique = true)]
+)
+data class DriverLicense(
+    @PrimaryKey(autoGenerate = true) val id: Int = 0,
+    val licenseNumber: String, // Seri No
+    val licenseClass: String, // Belge Sınıfı (B, A2, C, vb.)
+    val expiryDate: Long, // Son Geçerlilik Tarihi
+    val reminderDate: Long = 0L, // Önceden Hatırlatma Zamanı
+    val note: String? = null,
+    val remoteId: String? = null,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis(),
+    val createdBy: String? = null,
+    val isDeleted: Boolean = false
+)

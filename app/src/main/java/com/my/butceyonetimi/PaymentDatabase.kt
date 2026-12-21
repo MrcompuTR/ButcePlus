@@ -10,10 +10,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 @Database(
     entities = [
         Payment::class, Income::class, VaultItem::class,
-        Vehicle::class, VehicleMaintenance::class, VehicleExpense::class, VehicleServiceReminder::class,
+        Vehicle::class, VehicleMaintenance::class, VehicleExpense::class, VehicleServiceReminder::class, DriverLicense::class,
         AppNotification::class
     ],
-    version = 33,
+    version = 34,
     exportSchema = false
 )
 abstract class PaymentDatabase : RoomDatabase() {
@@ -351,6 +351,27 @@ abstract class PaymentDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_33_34 = object : Migration(33, 34) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `driver_licenses` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `licenseNumber` TEXT NOT NULL,
+                        `licenseClass` TEXT NOT NULL,
+                        `expiryDate` INTEGER NOT NULL,
+                        `reminderDate` INTEGER NOT NULL DEFAULT 0,
+                        `note` TEXT,
+                        `remoteId` TEXT,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        `createdBy` TEXT,
+                        `isDeleted` INTEGER NOT NULL DEFAULT 0
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_driver_licenses_remoteId` ON `driver_licenses` (`remoteId`)")
+            }
+        }
+
         fun getDatabase(context: Context): PaymentDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -366,7 +387,7 @@ abstract class PaymentDatabase : RoomDatabase() {
                     MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25,
                     MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, 
                     MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31, 
-                    MIGRATION_31_32, MIGRATION_32_33
+                    MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34
                 )
                 .fallbackToDestructiveMigration()
                 .build()

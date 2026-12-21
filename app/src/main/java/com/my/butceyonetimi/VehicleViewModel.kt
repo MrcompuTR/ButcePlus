@@ -32,6 +32,9 @@ class VehicleViewModel @Inject constructor(
     private val _selectedItems = MutableStateFlow<Set<Int>>(emptySet())
     val selectedItems: StateFlow<Set<Int>> = _selectedItems.asStateFlow()
 
+    private val _driverLicense = MutableStateFlow<DriverLicense?>(null)
+    val driverLicense: StateFlow<DriverLicense?> = _driverLicense.asStateFlow()
+
     fun setSelectionMode(enabled: Boolean) {
         _isSelectionMode.value = enabled
         if (!enabled) {
@@ -90,10 +93,18 @@ class VehicleViewModel @Inject constructor(
                 }
             }
 
-            repository.getAllVehicles().collect { list ->
-                _vehicles.value = list.filter { !it.isDeleted }
-                if (_selectedVehicle.value == null && list.isNotEmpty()) {
-                    _selectedVehicle.value = list.filter { !it.isDeleted }.firstOrNull()
+            launch {
+                repository.getAllVehicles().collect { list ->
+                    _vehicles.value = list.filter { !it.isDeleted }
+                    if (_selectedVehicle.value == null && list.isNotEmpty()) {
+                        _selectedVehicle.value = list.filter { !it.isDeleted }.firstOrNull()
+                    }
+                }
+            }
+
+            launch {
+                repository.getDriverLicense().collect { license ->
+                    _driverLicense.value = license
                 }
             }
         }
@@ -824,6 +835,54 @@ class VehicleViewModel @Inject constructor(
             val newId = repository.insertReminder(reminder)
             SoundManager.playCashSound()
             notificationHelper.scheduleVehicleReminder(reminder.copy(id = newId.toInt()), vehicle.name, vehicle.plate)
+        }
+    }
+
+    fun saveDriverLicense(licenseNumber: String, licenseClass: String, expiryDate: Long, reminderDate: Long, note: String?) {
+        viewModelScope.launch {
+            val existing = repository.getDriverLicenseStatic()
+            val license = DriverLicense(
+                id = existing?.id ?: 0,
+                licenseNumber = licenseNumber,
+                licenseClass = licenseClass,
+                expiryDate = expiryDate,
+                reminderDate = reminderDate,
+                note = note,
+                remoteId = existing?.remoteId
+            )
+            repository.saveDriverLicense(license)
+            SoundManager.playCashSound()
+
+            // Sürücü belgesi yenileme hatırlatıcısını otomatik yönet/güncelle
+            val vehicle = _vehicles.value.firstOrNull() ?: _selectedVehicle.value
+            val vehicleId = vehicle?.id ?: 0
+            val vehicleName = vehicle?.name ?: "Sürücü Belgesi"
+            val plate = vehicle?.plate ?: ""
+
+            val existingReminders = repository.getRemindersStatic(vehicleId)
+            val existingReminder = existingReminders.find { it.serviceName.startsWith("Sürücü Belgesi") && !it.isDeleted }
+
+            val serviceName = "Sürücü Belgesi Yenileme ($licenseClass)"
+            if (existingReminder != null) {
+                val updatedReminder = existingReminder.copy(
+                    serviceName = serviceName,
+                    expiryDate = expiryDate,
+                    reminderDate = reminderDate,
+                    note = note ?: "Sürücü belgesi son geçerlilik tarihi"
+                )
+                repository.updateReminder(updatedReminder)
+                notificationHelper.scheduleVehicleReminder(updatedReminder, vehicleName, plate)
+            } else {
+                val newReminder = VehicleServiceReminder(
+                    vehicleId = vehicleId,
+                    serviceName = serviceName,
+                    expiryDate = expiryDate,
+                    reminderDate = reminderDate,
+                    note = note ?: "Sürücü belgesi son geçerlilik tarihi"
+                )
+                val newId = repository.insertReminder(newReminder)
+                notificationHelper.scheduleVehicleReminder(newReminder.copy(id = newId.toInt()), vehicleName, plate)
+            }
         }
     }
 

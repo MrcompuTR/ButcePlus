@@ -200,4 +200,12 @@ class VehicleRepository @Inject constructor(
         vehicleDao.updateReminder(reminderToDelete)
         syncManager.syncReminderToCloud(reminderToDelete)
     }
+
+    fun getDriverLicense(): Flow<DriverLicense?> = vehicleDao.getDriverLicense()
+
+    suspend fun getDriverLicenseStatic(): DriverLicense? = vehicleDao.getDriverLicenseStatic()
+
+    suspend fun saveDriverLicense(license: DriverLicense): Long {
+        return vehicleDao.insertDriverLicense(license)
+    }
 }
