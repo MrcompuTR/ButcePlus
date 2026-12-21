@@ -70,27 +70,7 @@ class VehicleHomeFragment : Fragment() {
         }
 
         binding.cardDriverLicense.setOnClickListener {
-            val list = viewModel.driverLicenses.value.filter { !it.isDeleted }
-            if (list.isEmpty()) {
-                showAddEditDriverLicenseDialog(null)
-            } else if (list.size == 1) {
-                showAddEditDriverLicenseDialog(list.first())
-            } else {
-                val items = list.map { "${it.licenseClass} Sınıfı (Seri: ${it.licenseNumber})" }.toMutableList()
-                items.add("➕ Yeni Ehliyet Sınıfı Ekle")
-                
-                AlertDialog.Builder(requireContext())
-                    .setTitle("🪪 Sürücü Belgelerim")
-                    .setItems(items.toTypedArray()) { _, which ->
-                        if (which == items.size - 1) {
-                            showAddEditDriverLicenseDialog(null)
-                        } else {
-                            showAddEditDriverLicenseDialog(list[which])
-                        }
-                    }
-                    .setNegativeButton("Kapat", null)
-                    .show()
-            }
+            showDriverLicenseManagerDialog()
         }
     }
 
@@ -1067,6 +1047,91 @@ class VehicleHomeFragment : Fragment() {
                     requireContext().showCustomToast("'$finalValue' panoya kopyalandı")
                 }
             }
+        }
+    }
+
+    private fun showDriverLicenseManagerDialog() {
+        val list = viewModel.driverLicenses.value.filter { !it.isDeleted }
+        if (list.isEmpty()) {
+            showAddEditDriverLicenseDialog(null)
+            return
+        }
+
+        val dialogBinding = com.my.butceyonetimi.databinding.DialogDriverLicenseManagerBinding.inflate(layoutInflater)
+        val dialog = AlertDialog.Builder(requireContext())
+            .setView(dialogBinding.root)
+            .create()
+
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        fun populateList() {
+            dialogBinding.layoutLicenseListContainer.removeAllViews()
+            val currentList = viewModel.driverLicenses.value.filter { !it.isDeleted }
+            val sdfDate = SimpleDateFormat("dd/MM/yyyy", Locale("tr", "TR"))
+            val now = System.currentTimeMillis()
+
+            if (currentList.isEmpty()) {
+                dialog.dismiss()
+                showAddEditDriverLicenseDialog(null)
+                return
+            }
+
+            currentList.forEach { license ->
+                val itemBinding = com.my.butceyonetimi.databinding.ItemDriverLicenseManageBinding.inflate(layoutInflater, dialogBinding.layoutLicenseListContainer, false)
+                itemBinding.tvItemClassBadge.text = license.licenseClass
+                itemBinding.tvItemClassName.text = "${license.licenseClass} Sınıfı Ehliyet"
+
+                val diff = license.expiryDate - now
+                val days = (diff / (24 * 60 * 60 * 1000)).toInt()
+                val daysText = when {
+                    days > 0 -> " ($days gün kaldı)"
+                    days == 0 -> " (Bugün son!)"
+                    else -> " (${Math.abs(days)} gün geçti!)"
+                }
+
+                itemBinding.tvItemLicenseDetails.text = "Seri No: ${license.licenseNumber} • Son: ${sdfDate.format(Date(license.expiryDate))}$daysText"
+
+                itemBinding.btnItemEdit.setOnClickListener {
+                    dialog.dismiss()
+                    showAddEditDriverLicenseDialog(license)
+                }
+
+                itemBinding.btnItemDelete.setOnClickListener {
+                    showModernConfirmationDialog(
+                        title = "Ehliyet Sınıfını Sil",
+                        message = "${license.licenseClass} sınıfı sürücü belgesi kaydını silmek istediğinizden emin misiniz?",
+                        iconResId = R.drawable.ic_delete,
+                        iconColor = "#F44336",
+                        iconBgColor = "#FFEBEE",
+                        onConfirm = {
+                            viewModel.deleteDriverLicense(license)
+                            requireContext().showCustomToast("${license.licenseClass} sınıfı silindi.")
+                            populateList()
+                        }
+                    )
+                }
+
+                dialogBinding.layoutLicenseListContainer.addView(itemBinding.root)
+            }
+        }
+
+        populateList()
+
+        dialogBinding.btnAddNewClass.setOnClickListener {
+            dialog.dismiss()
+            showAddEditDriverLicenseDialog(null)
+        }
+
+        dialogBinding.btnCloseManager.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        dialog.show()
+        val window = dialog.window
+        if (window != null) {
+            val displayMetrics = resources.displayMetrics
+            window.setLayout((displayMetrics.widthPixels * 0.9).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
+            window.setGravity(android.view.Gravity.CENTER)
         }
     }
 
