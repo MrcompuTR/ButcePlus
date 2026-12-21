@@ -274,15 +274,36 @@
             android:gravity="center">
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_delete_license"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_weight="1"
+                android:text="Sil"
+                android:visibility="gone"
+                android:textColor="?attr/colorError"
+                app:icon="@drawable/ic_delete"
+                app:iconTint="?attr/colorError"
+                app:cornerRadius="12dp"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <View
+                android:id="@+id/divider_delete_license"
+                android:layout_width="8dp"
+                android:layout_height="1dp"
+                android:visibility="gone"/>
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_cancel_license"
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="0dp"
                 android:layout_height="50dp"
                 android:layout_weight="1"
                 android:text="Vazgeç"
-                android:textColor="?attr/colorError"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 app:icon="@drawable/ic_block"
-                app:iconTint="?attr/colorError"
+                app:iconTint="?attr/colorOnSurfaceVariant"
                 app:cornerRadius="12dp"
                 android:textSize="14sp"
                 android:textStyle="bold" />

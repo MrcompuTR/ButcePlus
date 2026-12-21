@@ -231,6 +231,24 @@ class VehicleServiceFragment : Fragment() {
     private fun updateList() {
         val newList = mutableListOf<ReminderListItem>()
         
+        // 1. Sürücü Belgesi Hatırlatıcıları grubu
+        val driverReminders = currentReminders.filter { (it.vehicleId == -999 || it.serviceName.contains("Sürücü Belgesi")) && !it.isDeleted }
+        if (driverReminders.isNotEmpty()) {
+            val driverLicenseVehicle = Vehicle(
+                id = -999,
+                name = "Sürücü Belgesi",
+                plate = "Ehliyet Kayıtları",
+                brand = "Karayolları",
+                model = "",
+                year = null
+            )
+            val isExpanded = expandedStates[-999] ?: true
+            newList.add(ReminderListItem.Header(driverLicenseVehicle, driverReminders.size, isExpanded))
+            if (isExpanded) {
+                driverReminders.forEach { newList.add(ReminderListItem.Reminder(it)) }
+            }
+        }
+
         // Initial state: Keep headers collapsed by default as requested by the user
         if (expandedStates.isEmpty() && currentVehicles.isNotEmpty()) {
             currentVehicles.forEach { vehicle ->
@@ -239,7 +257,7 @@ class VehicleServiceFragment : Fragment() {
         }
 
         currentVehicles.forEach { vehicle ->
-            val vehicleReminders = currentReminders.filter { it.vehicleId == vehicle.id && !it.isDeleted }
+            val vehicleReminders = currentReminders.filter { it.vehicleId == vehicle.id && !it.isDeleted && !it.serviceName.contains("Sürücü Belgesi") }
             if (vehicleReminders.isNotEmpty()) {
                 val isExpanded = expandedStates[vehicle.id] ?: false
                 newList.add(ReminderListItem.Header(vehicle, vehicleReminders.size, isExpanded))

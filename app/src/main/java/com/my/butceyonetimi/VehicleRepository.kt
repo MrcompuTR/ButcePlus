@@ -201,11 +201,18 @@ class VehicleRepository @Inject constructor(
         syncManager.syncReminderToCloud(reminderToDelete)
     }
 
-    fun getDriverLicense(): Flow<DriverLicense?> = vehicleDao.getDriverLicense()
+    fun getAllDriverLicenses(): Flow<List<DriverLicense>> = vehicleDao.getAllDriverLicenses()
 
-    suspend fun getDriverLicenseStatic(): DriverLicense? = vehicleDao.getDriverLicenseStatic()
+    suspend fun getAllDriverLicensesStatic(): List<DriverLicense> = vehicleDao.getAllDriverLicensesStatic()
+
+    suspend fun getDriverLicenseById(id: Int): DriverLicense? = vehicleDao.getDriverLicenseById(id)
 
     suspend fun saveDriverLicense(license: DriverLicense): Long {
         return vehicleDao.insertDriverLicense(license)
+    }
+
+    suspend fun deleteDriverLicense(license: DriverLicense) {
+        val deleted = license.copy(isDeleted = true, updatedAt = System.currentTimeMillis())
+        vehicleDao.updateDriverLicense(deleted)
     }
 }

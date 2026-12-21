@@ -32,8 +32,8 @@ class VehicleViewModel @Inject constructor(
     private val _selectedItems = MutableStateFlow<Set<Int>>(emptySet())
     val selectedItems: StateFlow<Set<Int>> = _selectedItems.asStateFlow()
 
-    private val _driverLicense = MutableStateFlow<DriverLicense?>(null)
-    val driverLicense: StateFlow<DriverLicense?> = _driverLicense.asStateFlow()
+    private val _driverLicenses = MutableStateFlow<List<DriverLicense>>(emptyList())
+    val driverLicenses: StateFlow<List<DriverLicense>> = _driverLicenses.asStateFlow()
 
     fun setSelectionMode(enabled: Boolean) {
         _isSelectionMode.value = enabled
@@ -103,8 +103,8 @@ class VehicleViewModel @Inject constructor(
             }
 
             launch {
-                repository.getDriverLicense().collect { license ->
-                    _driverLicense.value = license
+                repository.getAllDriverLicenses().collect { list ->
+                    _driverLicenses.value = list
                 }
             }
         }
@@ -838,11 +838,11 @@ class VehicleViewModel @Inject constructor(
         }
     }
 
-    fun saveDriverLicense(licenseNumber: String, licenseClass: String, expiryDate: Long, reminderDate: Long, note: String?) {
+    fun saveDriverLicense(id: Int = 0, licenseNumber: String, licenseClass: String, expiryDate: Long, reminderDate: Long, note: String?) {
         viewModelScope.launch {
-            val existing = repository.getDriverLicenseStatic()
+            val existing = if (id != 0) repository.getDriverLicenseById(id) else null
             val license = DriverLicense(
-                id = existing?.id ?: 0,
+                id = id,
                 licenseNumber = licenseNumber,
                 licenseClass = licenseClass,
                 expiryDate = expiryDate,
@@ -853,14 +853,13 @@ class VehicleViewModel @Inject constructor(
             repository.saveDriverLicense(license)
             SoundManager.playCashSound()
 
-            // Sürücü belgesi yenileme hatırlatıcısını otomatik yönet/güncelle
-            val vehicle = _vehicles.value.firstOrNull() ?: _selectedVehicle.value
-            val vehicleId = vehicle?.id ?: 0
-            val vehicleName = vehicle?.name ?: "Sürücü Belgesi"
-            val plate = vehicle?.plate ?: ""
+            // Sürücü belgesi yenileme hatırlatıcısını otomatik yönet/güncelle (-999 vehicleId ile "Sürücü Belgesi" grubu için)
+            val vehicleId = -999
+            val vehicleName = "Sürücü Belgesi"
+            val plate = "$licenseClass Sınıfı"
 
             val existingReminders = repository.getRemindersStatic(vehicleId)
-            val existingReminder = existingReminders.find { it.serviceName.startsWith("Sürücü Belgesi") && !it.isDeleted }
+            val existingReminder = existingReminders.find { it.serviceName == "Sürücü Belgesi Yenileme ($licenseClass)" && !it.isDeleted }
 
             val serviceName = "Sürücü Belgesi Yenileme ($licenseClass)"
             if (existingReminder != null) {
@@ -868,7 +867,7 @@ class VehicleViewModel @Inject constructor(
                     serviceName = serviceName,
                     expiryDate = expiryDate,
                     reminderDate = reminderDate,
-                    note = note ?: "Sürücü belgesi son geçerlilik tarihi"
+                    note = note ?: "Sürücü belgesi ($licenseClass sınıfı) son geçerlilik tarihi"
                 )
                 repository.updateReminder(updatedReminder)
                 notificationHelper.scheduleVehicleReminder(updatedReminder, vehicleName, plate)
@@ -878,11 +877,24 @@ class VehicleViewModel @Inject constructor(
                     serviceName = serviceName,
                     expiryDate = expiryDate,
                     reminderDate = reminderDate,
-                    note = note ?: "Sürücü belgesi son geçerlilik tarihi"
+                    note = note ?: "Sürücü belgesi ($licenseClass sınıfı) son geçerlilik tarihi"
                 )
                 val newId = repository.insertReminder(newReminder)
                 notificationHelper.scheduleVehicleReminder(newReminder.copy(id = newId.toInt()), vehicleName, plate)
             }
+        }
+    }
+
+    fun deleteDriverLicense(license: DriverLicense) {
+        viewModelScope.launch {
+            repository.deleteDriverLicense(license)
+            val existingReminders = repository.getRemindersStatic(-999)
+            val existingReminder = existingReminders.find { it.serviceName == "Sürücü Belgesi Yenileme (${license.licenseClass})" && !it.isDeleted }
+            if (existingReminder != null) {
+                repository.deleteReminder(existingReminder)
+                notificationHelper.cancelVehicleReminder(existingReminder.id)
+            }
+            SoundManager.playDeleteSound()
         }
     }
 

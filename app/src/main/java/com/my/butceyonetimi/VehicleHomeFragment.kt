@@ -70,7 +70,27 @@ class VehicleHomeFragment : Fragment() {
         }
 
         binding.cardDriverLicense.setOnClickListener {
-            showAddEditDriverLicenseDialog(viewModel.driverLicense.value)
+            val list = viewModel.driverLicenses.value.filter { !it.isDeleted }
+            if (list.isEmpty()) {
+                showAddEditDriverLicenseDialog(null)
+            } else if (list.size == 1) {
+                showAddEditDriverLicenseDialog(list.first())
+            } else {
+                val items = list.map { "${it.licenseClass} Sınıfı (Seri: ${it.licenseNumber})" }.toMutableList()
+                items.add("➕ Yeni Ehliyet Sınıfı Ekle")
+                
+                AlertDialog.Builder(requireContext())
+                    .setTitle("🪪 Sürücü Belgelerim")
+                    .setItems(items.toTypedArray()) { _, which ->
+                        if (which == items.size - 1) {
+                            showAddEditDriverLicenseDialog(null)
+                        } else {
+                            showAddEditDriverLicenseDialog(list[which])
+                        }
+                    }
+                    .setNegativeButton("Kapat", null)
+                    .show()
+            }
         }
     }
 
@@ -1163,6 +1183,7 @@ class VehicleHomeFragment : Fragment() {
             }
 
             viewModel.saveDriverLicense(
+                id = license?.id ?: 0,
                 licenseNumber = licenseNumber,
                 licenseClass = licenseClass,
                 expiryDate = expirySelection,
@@ -1172,6 +1193,25 @@ class VehicleHomeFragment : Fragment() {
 
             requireContext().showCustomToast("Sürücü belgesi başarıyla kaydedildi.", R.drawable.uygulama_logosu)
             dialog.dismiss()
+        }
+
+        if (license != null) {
+            dialogBinding.btnDeleteLicense.visibility = View.VISIBLE
+            dialogBinding.dividerDeleteLicense.visibility = View.VISIBLE
+            dialogBinding.btnDeleteLicense.setOnClickListener {
+                showModernConfirmationDialog(
+                    title = "Sürücü Belgesini Sil",
+                    message = "${license.licenseClass} sınıfı sürücü belgesi kaydını silmek istediğinizden emin misiniz?",
+                    iconResId = R.drawable.ic_delete,
+                    iconColor = "#F44336",
+                    iconBgColor = "#FFEBEE",
+                    onConfirm = {
+                        viewModel.deleteDriverLicense(license)
+                        requireContext().showCustomToast("Sürücü belgesi silindi.")
+                        dialog.dismiss()
+                    }
+                )
+            }
         }
 
         dialogBinding.btnCancelLicense.setOnClickListener {
