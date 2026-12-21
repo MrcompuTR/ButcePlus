@@ -276,7 +276,7 @@ class VehicleServiceFragment : Fragment() {
             reminder.expiryDate
         }
 
-        val reminderTitle = "Hatırlatma Zamanı: ${sdfFull.format(Date(reminderTargetTime))}"
+        val reminderTitle = "Hatırlatma Tarihi: ${sdfFull.format(Date(reminderTargetTime))}"
         
         val spannable = android.text.SpannableStringBuilder().apply {
             append(reminderTitle)
@@ -525,13 +525,6 @@ class VehicleServiceFragment : Fragment() {
         var currentSelection = calendar.timeInMillis
         dialogBinding.tvSelectedDateTime.text = sdf.format(Date(currentSelection))
 
-        if (reminderToEdit != null) {
-            dialogBinding.tvDialogTitle.text = "Hatırlatıcıyı Düzenle"
-            dialogBinding.tilServiceName.editText?.setText(reminderToEdit.serviceName)
-            dialogBinding.etServiceNote.setText(reminderToEdit.note)
-            dialogBinding.btnSaveService.text = "Güncelle"
-        }
-
         val reminderCalendar = Calendar.getInstance()
         if (reminderToEdit != null) {
             if (reminderToEdit.reminderDate > 0L) {
@@ -550,18 +543,11 @@ class VehicleServiceFragment : Fragment() {
         var reminderSelection = reminderCalendar.timeInMillis
         dialogBinding.tvSelectedReminderDateTime.text = sdf.format(Date(reminderSelection))
 
-        fun setupClearIcon(til: com.google.android.material.textfield.TextInputLayout) {
-            val editText = til.editText ?: return
-            til.endIconMode = com.google.android.material.textfield.TextInputLayout.END_ICON_CLEAR_TEXT
-            
-            editText.addTextChangedListener(object : android.text.TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                    til.isEndIconVisible = !s.isNullOrEmpty()
-                }
-                override fun afterTextChanged(s: android.text.Editable?) {}
-            })
-            til.isEndIconVisible = !editText.text.isNullOrEmpty()
+        if (reminderToEdit != null) {
+            dialogBinding.tvDialogTitle.text = "Hatırlatıcıyı Düzenle"
+            dialogBinding.tilServiceName.editText?.setText(reminderToEdit.serviceName)
+            dialogBinding.etServiceNote.setText(reminderToEdit.note)
+            dialogBinding.btnSaveService.text = "Güncelle"
         }
 
         setupClearIcon(dialogBinding.tilServiceName)

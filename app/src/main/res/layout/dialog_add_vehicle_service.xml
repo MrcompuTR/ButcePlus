@@ -184,7 +184,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="44dp"
                                 android:layout_weight="1"
-                                android:text="Hatırlatma Tarihi"
+                                android:text="Bildirim Tarihi"
                                 app:icon="@drawable/ic_history_modern"
                                 app:iconGravity="textStart"
                                 app:iconPadding="8dp"
@@ -203,7 +203,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="44dp"
                                 android:layout_weight="1"
-                                android:text="Hatırlatma Saati"
+                                android:text="Bildirim Saati"
                                 app:icon="@drawable/ic_upcoming"
                                 app:iconGravity="textStart"
                                 app:iconPadding="8dp"
@@ -223,7 +223,7 @@
                             android:textAlignment="center"
                             android:textSize="14sp"
                             android:textColor="?attr/colorOnSurfaceVariant"
-                            android:text="Hatırlatma zamanı seçilmedi" />
+                            android:text="Bildirim zamanı seçilmedi" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
