@@ -16,7 +16,7 @@
             android:id="@+id/tv_dialog_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="🪪 Sürücü Belgesi (Ehliyet)"
+            android:text="🪪 Sürücü Belgesi Sınıfı"
             android:textSize="18sp"
             android:textStyle="bold"
             android:gravity="center"
@@ -36,6 +36,25 @@
                 android:orientation="vertical"
                 android:padding="2dp">
 
+                <!-- Belge Sınıfı (Önce Sınıf Seçilir) -->
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/til_license_class"
+                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Belge Sınıfı (Örn: B, A2, C) *"
+                    app:startIconDrawable="@drawable/ic_car_nav_modern"
+                    android:layout_marginBottom="10dp"
+                    app:hintTextAppearance="@style/TextAppearance.MaterialComponents.Caption">
+                    <AutoCompleteTextView
+                        android:id="@+id/act_license_class"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textCapCharacters"
+                        android:padding="8dp"
+                        android:textSize="16sp" />
+                </com.google.android.material.textfield.TextInputLayout>
+
                 <!-- Seri No -->
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/til_license_number"
@@ -44,29 +63,10 @@
                     android:layout_height="wrap_content"
                     android:hint="Sürücü Belgesi Seri No *"
                     app:startIconDrawable="@drawable/ic_edit"
-                    android:layout_marginBottom="8dp"
+                    android:layout_marginBottom="12dp"
                     app:hintTextAppearance="@style/TextAppearance.MaterialComponents.Caption">
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/et_license_number"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="textCapCharacters"
-                        android:padding="8dp"
-                        android:textSize="16sp" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <!-- Belge Sınıfı -->
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/til_license_class"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="Belge Sınıfı (Örn: B, A2, C) *"
-                    app:startIconDrawable="@drawable/ic_car_nav_modern"
-                    android:layout_marginBottom="12dp"
-                    app:hintTextAppearance="@style/TextAppearance.MaterialComponents.Caption">
-                    <AutoCompleteTextView
-                        android:id="@+id/act_license_class"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="textCapCharacters"
@@ -93,7 +93,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Son Geçerlilik Tarihi *"
+                            android:text="Bu Sınıfın Son Geçerlilik Tarihi *"
                             android:textAppearance="@style/TextAppearance.MaterialComponents.Caption"
                             android:textColor="?attr/colorOnSurface"
                             android:layout_marginBottom="8dp"
@@ -270,59 +270,54 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_delete_license"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="0dp"
-                android:layout_height="50dp"
-                android:layout_weight="1"
-                android:text="Sil"
-                android:visibility="gone"
-                android:textColor="?attr/colorError"
-                app:icon="@drawable/ic_delete"
-                app:iconTint="?attr/colorError"
-                app:cornerRadius="12dp"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <View
-                android:id="@+id/divider_delete_license"
-                android:layout_width="8dp"
-                android:layout_height="1dp"
-                android:visibility="gone"/>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_cancel_license"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="0dp"
-                android:layout_height="50dp"
-                android:layout_weight="1"
-                android:text="Vazgeç"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                app:icon="@drawable/ic_block"
-                app:iconTint="?attr/colorOnSurfaceVariant"
-                app:cornerRadius="12dp"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <View android:layout_width="8dp" android:layout_height="1dp"/>
+            android:orientation="vertical"
+            android:layout_marginTop="8dp">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_save_license"
                 style="@style/Widget.Material3.Button"
-                android:layout_width="0dp"
-                android:layout_height="50dp"
-                android:layout_weight="1.5"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
                 android:text="Kaydet"
-                app:cornerRadius="12dp"
-                android:textSize="14sp"
+                app:cornerRadius="14dp"
+                android:textSize="15sp"
                 android:textStyle="bold"
                 android:insetTop="0dp"
-                android:insetBottom="0dp"
-                app:iconGravity="textStart" />
+                android:insetBottom="0dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_cancel_license"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:text="Vazgeç"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    app:icon="@drawable/ic_block"
+                    app:iconTint="?attr/colorOnSurfaceVariant"
+                    app:cornerRadius="12dp"
+                    android:textSize="14sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_delete_license"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:text="Sınıfı Sil"
+                    android:visibility="gone"
+                    android:textColor="?attr/colorError"
+                    app:icon="@drawable/ic_delete"
+                    app:iconTint="?attr/colorError"
+                    app:cornerRadius="12dp"
+                    android:textSize="14sp" />
+            </LinearLayout>
         </LinearLayout>
 
     </LinearLayout>

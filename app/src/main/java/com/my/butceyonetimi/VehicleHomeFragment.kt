@@ -1112,7 +1112,7 @@ class VehicleHomeFragment : Fragment() {
         dialogBinding.tvSelectedLicenseReminderDateTime.text = sdf.format(Date(reminderSelection))
 
         if (license != null) {
-            dialogBinding.tvDialogTitle.text = "🪪 Sürücü Belgesini Düzenle"
+            dialogBinding.tvDialogTitle.text = "🪪 Sürücü Belgesi Sınıfını Düzenle (${license.licenseClass})"
             dialogBinding.etLicenseNumber.setText(license.licenseNumber)
             (dialogBinding.tilLicenseClass.editText as? AutoCompleteTextView)?.setText(license.licenseClass, false)
             dialogBinding.etLicenseNote.setText(license.note)
@@ -1121,6 +1121,12 @@ class VehicleHomeFragment : Fragment() {
             if (license.reminderDate > 0L) {
                 dialogBinding.cbLicensePreReminder.isChecked = true
                 dialogBinding.layoutLicenseReminderDateTime.visibility = View.VISIBLE
+            }
+        } else {
+            dialogBinding.tvDialogTitle.text = "🪪 Sürücü Belgesi Sınıfı Ekle"
+            val existingNumber = viewModel.driverLicenses.value.firstOrNull { !it.isDeleted }?.licenseNumber
+            if (!existingNumber.isNullOrBlank()) {
+                dialogBinding.etLicenseNumber.setText(existingNumber)
             }
         }
 
