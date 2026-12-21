@@ -149,32 +149,83 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <com.google.android.material.checkbox.MaterialCheckBox
-                    android:id="@+id/cb_pre_reminder"
+                <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Önceden hatırlatılsın mı?"
-                    android:textSize="14sp"
-                    android:layout_marginBottom="4dp"/>
+                    android:layout_marginBottom="12dp"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="?attr/colorOutlineVariant">
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/til_reminder_days"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="Kaç gün önce hatırlatılsın?"
-                    app:startIconDrawable="@drawable/ic_history_modern"
-                    android:layout_marginBottom="16dp"
-                    android:visibility="gone"
-                    app:hintTextAppearance="@style/TextAppearance.MaterialComponents.Caption">
-                    <com.google.android.material.textfield.TextInputEditText
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="number"
-                        android:text="15"
-                        android:padding="8dp"
-                        android:textSize="16sp" />
-                </com.google.android.material.textfield.TextInputLayout>
+                        android:orientation="vertical"
+                        android:padding="12dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Bildirim / Hatırlatma Zamanı"
+                            android:textAppearance="@style/TextAppearance.MaterialComponents.Caption"
+                            android:textColor="?attr/colorOnSurface"
+                            android:layout_marginBottom="8dp"
+                            android:layout_marginStart="4dp"/>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btn_select_reminder_date"
+                                style="@style/Widget.Material3.Button.TonalButton"
+                                android:layout_width="0dp"
+                                android:layout_height="44dp"
+                                android:layout_weight="1"
+                                android:text="Hatırlatma Tarihi"
+                                app:icon="@drawable/ic_history_modern"
+                                app:iconGravity="textStart"
+                                app:iconPadding="8dp"
+                                android:textColor="?attr/colorOnSurface"
+                                app:iconTint="?attr/colorOnSurface"
+                                app:cornerRadius="10dp"
+                                android:textSize="14sp"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"/>
+
+                            <View android:layout_width="8dp" android:layout_height="1dp"/>
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btn_select_reminder_time"
+                                style="@style/Widget.Material3.Button.TonalButton"
+                                android:layout_width="0dp"
+                                android:layout_height="44dp"
+                                android:layout_weight="1"
+                                android:text="Hatırlatma Saati"
+                                app:icon="@drawable/ic_upcoming"
+                                app:iconGravity="textStart"
+                                app:iconPadding="8dp"
+                                android:textColor="?attr/colorOnSurface"
+                                app:iconTint="?attr/colorOnSurface"
+                                app:cornerRadius="10dp"
+                                android:textSize="14sp"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"/>
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tv_selected_reminder_date_time"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:textAlignment="center"
+                            android:textSize="14sp"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:text="Hatırlatma zamanı seçilmedi" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/til_service_note"
