@@ -2318,11 +2318,11 @@ class MainActivity : AppCompatActivity() {
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
         dialogView.findViewById<TextView>(R.id.tv_update_title).text = "🚀 Yeni Sürüm ($latestTag) Yayında!"
-        dialogView.findViewById<TextView>(R.id.tv_update_message).text = "Bütçe Plus uygulamasının $latestTag sürümü yayınlandı. Şimdi arka planda indirip otomatik kurmak ister misiniz?"
+        dialogView.findViewById<TextView>(R.id.tv_update_message).text = "Bütçe Plus uygulamasının $latestTag sürümü yayınlandı. Şimdi uygulama içinden indirip otomatik kurmak ister misiniz?"
 
         dialogView.findViewById<MaterialButton>(R.id.btn_download_install).setOnClickListener {
             dialog.dismiss()
-            downloadAndInstallUpdate()
+            downloadAndInstallUpdate(latestTag)
         }
 
         dialogView.findViewById<MaterialButton>(R.id.btn_cancel_update).setOnClickListener {
@@ -2332,32 +2332,111 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
     }
 
-    private fun downloadAndInstallUpdate() {
-        showCustomToast("Güncelleme indiriliyor...")
+    private fun downloadAndInstallUpdate(latestTag: String = "") {
+        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_confirm_delete, null)
+        val progressDialog = AlertDialog.Builder(this).setCancelable(false).create()
+        progressDialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        progressDialog.setView(dialogView)
+
+        val tvTitle = dialogView.findViewById<TextView>(R.id.tv_confirm_title)
+        val tvMessage = dialogView.findViewById<TextView>(R.id.tv_confirm_message)
+        val iconView = dialogView.findViewById<ImageView>(R.id.iv_confirm_icon)
+        val iconContainer = dialogView.findViewById<MaterialCardView>(R.id.cv_icon_container)
+        
+        val btnYes = dialogView.findViewById<MaterialButton>(R.id.btn_confirm_yes)
+        val btnNo = dialogView.findViewById<MaterialButton>(R.id.btn_confirm_no)
+        val btnNeutral = dialogView.findViewById<MaterialButton>(R.id.btn_confirm_neutral)
+
+        iconView.setImageResource(R.drawable.ic_upcoming)
+        iconView.setColorFilter("#4CAF50".toColorInt())
+        iconContainer.setCardBackgroundColor("#E8F5E9".toColorInt())
+
+        val titleText = if (latestTag.isNotBlank()) "🚀 Güncelleme İndiriliyor ($latestTag)" else "🚀 Güncelleme İndiriliyor"
+        tvTitle.text = titleText
+        tvMessage.text = "Lütfen bekleyin, yeni sürüm sunucudan çekiliyor...\n\nİlerleme: %0"
+        btnYes.visibility = View.GONE
+        btnNo.text = "İptal"
+        btnNeutral.visibility = View.GONE
+
+        var isCancelled = false
+        btnNo.setOnClickListener {
+            isCancelled = true
+            progressDialog.dismiss()
+            showCustomToast("İndirme iptal edildi.")
+        }
+
+        progressDialog.show()
+
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val apkUrl = "https://github.com/MrcompuTR/ButcePlus/releases/latest/download/app-debug.apk"
-                val url = java.net.URL(apkUrl)
-                val connection = url.openConnection() as java.net.HttpURLConnection
+                val apkUrl = if (latestTag.isNotBlank()) {
+                    "https://github.com/MrcompuTR/ButcePlus/releases/download/$latestTag/app-debug.apk"
+                } else {
+                    "https://github.com/MrcompuTR/ButcePlus/releases/latest/download/app-debug.apk"
+                }
+
+                var url = java.net.URL(apkUrl)
+                var connection = url.openConnection() as java.net.HttpURLConnection
                 connection.instanceFollowRedirects = true
+                connection.setRequestProperty("User-Agent", "Mozilla/5.0")
                 connection.connect()
-                
-                val inputStream = connection.inputStream
+
+                var responseCode = connection.responseCode
+                while (responseCode == 301 || responseCode == 302 || responseCode == 303 || responseCode == 307 || responseCode == 308) {
+                    val newUrl = connection.getHeaderField("Location") ?: break
+                    connection.disconnect()
+                    url = java.net.URL(newUrl)
+                    connection = url.openConnection() as java.net.HttpURLConnection
+                    connection.instanceFollowRedirects = true
+                    connection.setRequestProperty("User-Agent", "Mozilla/5.0")
+                    connection.connect()
+                    responseCode = connection.responseCode
+                }
+
+                if (responseCode != 200) {
+                    throw java.io.IOException("HTTP $responseCode")
+                }
+
+                val totalSize = connection.contentLengthLong
                 val file = java.io.File(cacheDir, "butce_plus_update.apk")
                 if (file.exists()) file.delete()
 
+                val inputStream = connection.inputStream
                 val outputStream = java.io.FileOutputStream(file)
                 val buffer = ByteArray(8192)
                 var bytesRead: Int
+                var downloadedBytes = 0L
+                var lastProgress = -1
+
                 while (inputStream.read(buffer).also { bytesRead = it } != -1) {
+                    if (isCancelled) {
+                        outputStream.close()
+                        inputStream.close()
+                        connection.disconnect()
+                        file.delete()
+                        return@launch
+                    }
                     outputStream.write(buffer, 0, bytesRead)
+                    downloadedBytes += bytesRead
+
+                    if (totalSize > 0) {
+                        val progress = ((downloadedBytes * 100) / totalSize).toInt()
+                        if (progress != lastProgress) {
+                            lastProgress = progress
+                            withContext(Dispatchers.Main) {
+                                tvMessage.text = "Yeni sürüm sunucudan çekiliyor...\n\nİlerleme: %$progress"
+                            }
+                        }
+                    }
                 }
+
                 outputStream.flush()
                 outputStream.close()
                 inputStream.close()
                 connection.disconnect()
 
                 withContext(Dispatchers.Main) {
+                    progressDialog.dismiss()
                     if (file.exists() && file.length() > 1024 * 500) {
                         installApk(file)
                     } else {
@@ -2368,6 +2447,7 @@ class MainActivity : AppCompatActivity() {
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
+                    progressDialog.dismiss()
                     showCustomToast("İndirme hatası: ${e.localizedMessage}")
                     val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/MrcompuTR/ButcePlus/releases/latest"))
                     startActivity(browserIntent)

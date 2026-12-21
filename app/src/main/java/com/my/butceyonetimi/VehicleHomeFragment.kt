@@ -209,11 +209,8 @@ class VehicleHomeFragment : Fragment() {
             
             val currentUserId = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
 
-            val dialogView = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_vault_visibility_settings, null)
+            val dialogView = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_vehicle_visibility_settings, null)
             val permissionContainer = dialogView.findViewById<LinearLayout>(R.id.layout_members_permission_container)
-            
-            val tvTitle = dialogView.findViewById<TextView>(R.id.tv_dialog_title)
-            if (tvTitle != null) tvTitle.text = "Araç Yönetimi Yetki Ayarları"
 
             val permissionStatusMap = mutableMapOf<String, Boolean>()
 
