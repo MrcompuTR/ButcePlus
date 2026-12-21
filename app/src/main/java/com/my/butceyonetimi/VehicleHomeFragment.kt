@@ -1211,7 +1211,6 @@ class VehicleHomeFragment : Fragment() {
 
         if (license != null) {
             dialogBinding.btnDeleteLicense.visibility = View.VISIBLE
-            dialogBinding.dividerDeleteLicense.visibility = View.VISIBLE
             dialogBinding.btnDeleteLicense.setOnClickListener {
                 showModernConfirmationDialog(
                     title = "Sürücü Belgesini Sil",
