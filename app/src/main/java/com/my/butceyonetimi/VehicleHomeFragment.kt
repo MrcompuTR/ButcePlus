@@ -952,12 +952,25 @@ class VehicleHomeFragment : Fragment() {
         view.isFocusable = true
         view.setOnClickListener {
             val tv = view as? TextView ?: return@setOnClickListener
-            val text = tv.text?.toString() ?: return@setOnClickListener
-            if (text.isNotBlank()) {
-                val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                val clip = android.content.ClipData.newPlainText(label, text)
-                clipboard.setPrimaryClip(clip)
-                requireContext().showCustomToast("'$text' panoya kopyalandı")
+            val fullText = tv.text?.toString() ?: return@setOnClickListener
+            if (fullText.isNotBlank()) {
+                val rawValue = if (fullText.contains(":")) {
+                    fullText.substringAfter(":").trim()
+                } else {
+                    fullText
+                }
+                val finalValue = if (label == "Kilometre" && rawValue.endsWith(" KM", true)) {
+                    rawValue.removeSuffix(" KM").trim()
+                } else {
+                    rawValue
+                }
+
+                if (finalValue.isNotBlank()) {
+                    val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    val clip = android.content.ClipData.newPlainText(label, finalValue)
+                    clipboard.setPrimaryClip(clip)
+                    requireContext().showCustomToast("'$finalValue' panoya kopyalandı")
+                }
             }
         }
     }
