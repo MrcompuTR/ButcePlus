@@ -601,6 +601,12 @@ class VehicleServiceFragment : Fragment() {
 
         dialogBinding.cbPreReminder.setOnCheckedChangeListener { _, isChecked ->
             dialogBinding.layoutReminderDateTime.visibility = if (isChecked) View.VISIBLE else View.GONE
+            if (isChecked) {
+                reminderCalendar.timeInMillis = currentSelection
+                reminderCalendar.add(Calendar.DAY_OF_YEAR, -30)
+                reminderSelection = reminderCalendar.timeInMillis
+                dialogBinding.tvSelectedReminderDateTime.text = sdf.format(Date(reminderSelection))
+            }
         }
 
         // Add end icon visibility / TextWatcher logic for til_service_name and til_reminder_days
@@ -628,6 +634,12 @@ class VehicleServiceFragment : Fragment() {
                 } else {
                     currentSelection = calendar.timeInMillis
                     dialogBinding.tvSelectedDateTime.text = sdf.format(Date(currentSelection))
+                    if (dialogBinding.cbPreReminder.isChecked) {
+                        reminderCalendar.timeInMillis = currentSelection
+                        reminderCalendar.add(Calendar.DAY_OF_YEAR, -30)
+                        reminderSelection = reminderCalendar.timeInMillis
+                        dialogBinding.tvSelectedReminderDateTime.text = sdf.format(Date(reminderSelection))
+                    }
                 }
             }
         }
@@ -636,6 +648,12 @@ class VehicleServiceFragment : Fragment() {
             showWheelTimePickerDialog(calendar) {
                 currentSelection = calendar.timeInMillis
                 dialogBinding.tvSelectedDateTime.text = sdf.format(Date(currentSelection))
+                if (dialogBinding.cbPreReminder.isChecked) {
+                    reminderCalendar.timeInMillis = currentSelection
+                    reminderCalendar.add(Calendar.DAY_OF_YEAR, -30)
+                    reminderSelection = reminderCalendar.timeInMillis
+                    dialogBinding.tvSelectedReminderDateTime.text = sdf.format(Date(reminderSelection))
+                }
             }
         }
 

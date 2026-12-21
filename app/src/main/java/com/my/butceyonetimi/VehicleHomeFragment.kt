@@ -1197,6 +1197,12 @@ class VehicleHomeFragment : Fragment() {
 
         dialogBinding.cbLicensePreReminder.setOnCheckedChangeListener { _, isChecked ->
             dialogBinding.layoutLicenseReminderDateTime.visibility = if (isChecked) View.VISIBLE else View.GONE
+            if (isChecked) {
+                reminderCalendar.timeInMillis = expirySelection
+                reminderCalendar.add(Calendar.DAY_OF_YEAR, -30)
+                reminderSelection = reminderCalendar.timeInMillis
+                dialogBinding.tvSelectedLicenseReminderDateTime.text = sdf.format(Date(reminderSelection))
+            }
         }
 
         dialogBinding.btnSelectExpiryDate.setOnClickListener {
@@ -1204,6 +1210,12 @@ class VehicleHomeFragment : Fragment() {
                 if (!isCleared) {
                     expirySelection = expiryCalendar.timeInMillis
                     dialogBinding.tvSelectedExpiryDateTime.text = sdf.format(Date(expirySelection))
+                    if (dialogBinding.cbLicensePreReminder.isChecked) {
+                        reminderCalendar.timeInMillis = expirySelection
+                        reminderCalendar.add(Calendar.DAY_OF_YEAR, -30)
+                        reminderSelection = reminderCalendar.timeInMillis
+                        dialogBinding.tvSelectedLicenseReminderDateTime.text = sdf.format(Date(reminderSelection))
+                    }
                 }
             }
         }
@@ -1212,6 +1224,12 @@ class VehicleHomeFragment : Fragment() {
             showWheelTimePickerDialog(expiryCalendar) {
                 expirySelection = expiryCalendar.timeInMillis
                 dialogBinding.tvSelectedExpiryDateTime.text = sdf.format(Date(expirySelection))
+                if (dialogBinding.cbLicensePreReminder.isChecked) {
+                    reminderCalendar.timeInMillis = expirySelection
+                    reminderCalendar.add(Calendar.DAY_OF_YEAR, -30)
+                    reminderSelection = reminderCalendar.timeInMillis
+                    dialogBinding.tvSelectedLicenseReminderDateTime.text = sdf.format(Date(reminderSelection))
+                }
             }
         }
 
