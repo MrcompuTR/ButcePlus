@@ -154,22 +154,8 @@ class VehicleHomeFragment : Fragment() {
             viewModel.driverLicenses.collectLatest { list ->
                 val activeLicenses = list.filter { !it.isDeleted }
                 if (activeLicenses.isNotEmpty()) {
-                    val sdfDate = SimpleDateFormat("dd/MM/yyyy", Locale("tr", "TR"))
-                    val now = System.currentTimeMillis()
-                    
-                    val summaryText = activeLicenses.joinToString("\n") { license ->
-                        val diff = license.expiryDate - now
-                        val days = (diff / (24 * 60 * 60 * 1000)).toInt()
-                        val daysText = when {
-                            days > 0 -> " ($days gün kaldı)"
-                            days == 0 -> " (Bugün son!)"
-                            else -> " (${Math.abs(days)} gün geçti!)"
-                        }
-                        "• ${license.licenseClass} Sınıfı (Seri: ${license.licenseNumber}): Son ${sdfDate.format(Date(license.expiryDate))}$daysText"
-                    }
-
                     binding.tvLicenseTitle.text = "🪪 Sürücü Belgelerim (${activeLicenses.size} Sınıf)"
-                    binding.tvLicenseSubtitle.text = summaryText
+                    binding.tvLicenseSubtitle.text = "Detayları ve sınıfları incelemek için dokunun."
                     binding.ivLicenseAction.setImageResource(R.drawable.ic_edit)
                 } else {
                     binding.tvLicenseTitle.text = "Sürücü Belgesi (Ehliyet)"
