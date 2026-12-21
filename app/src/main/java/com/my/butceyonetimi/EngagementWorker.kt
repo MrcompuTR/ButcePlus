@@ -33,26 +33,59 @@ class EngagementWorker(private val context: Context, params: WorkerParameters) :
                 return@coroutineScope Result.success()
             }
 
+            // Bütçe tercihli gün kontrolü (Maaş / Bütçe Başlangıç Günü)
+            val settingsPrefs = context.getSharedPreferences("Settings", Context.MODE_PRIVATE)
+            val preferredDay = settingsPrefs.getInt(Constants.KEY_PREFERRED_DAY, 1).coerceIn(1, 31)
+
+            val nowCal = Calendar.getInstance()
+            val today = nowCal.get(Calendar.DAY_OF_MONTH)
+            val maxDayInMonth = nowCal.getActualMaximum(Calendar.DAY_OF_MONTH)
+
+            // Bütçe dönemi sonu günü: preferredDay 1 ise ayın son günü (veya son 2 günü),
+            // preferredDay > 1 ise (preferredDay - 1) günü.
+            val budgetEndDay = if (preferredDay == 1) maxDayInMonth else (preferredDay - 1).coerceAtLeast(1)
+
+            // SADECE bütçe dönemi sonunda (bütçe dönemi bitiş gününde veya ay sonunun son 2 gününde) çalışsın
+            val isBudgetPeriodEnd = (today == budgetEndDay || (preferredDay == 1 && today >= maxDayInMonth - 1))
+            if (!isBudgetPeriodEnd) {
+                return@coroutineScope Result.success()
+            }
+
             val db = PaymentDatabase.getDatabase(context)
             
-            // 1. Son 30 günde gönderilen bildirim başlıklarını kontrol et (Aynı konunun 1 ay içinde tekrar gönderilmesini önle)
+            // 1. Son 20 günde gönderilen aylık analiz bildirimlerini kontrol et (Aynı bütçe döneminde tekrar gönderilmesini önle)
             val recentNotifications = db.notificationDao().getEducationalNotifications().value ?: emptyList()
-            val thirtyDaysAgo = System.currentTimeMillis() - (30L * 24 * 60 * 60 * 1000)
-            val recentTitles = recentNotifications.filter { it.timestamp > thirtyDaysAgo }.map { it.title }
+            val twentyDaysAgo = System.currentTimeMillis() - (20L * 24 * 60 * 60 * 1000)
+            val recentTitles = recentNotifications.filter { it.timestamp > twentyDaysAgo }.map { it.title }
 
-            // 2. Geçmiş ay ile bu ayı mukayese et (Aylık Gider Karşılaştırma Analizi)
-            val calendar = Calendar.getInstance()
-            calendar.set(Calendar.DAY_OF_MONTH, 1)
-            calendar.set(Calendar.HOUR_OF_DAY, 0)
-            calendar.set(Calendar.MINUTE, 0)
-            calendar.set(Calendar.SECOND, 0)
-            val currentStart = calendar.timeInMillis
-            calendar.add(Calendar.MONTH, 1)
-            val currentEnd = calendar.timeInMillis
+            if (recentTitles.any { it.contains("Analizi", true) || it.contains("İlerleme", true) || it.contains("Raporu", true) }) {
+                return@coroutineScope Result.success()
+            }
 
-            calendar.timeInMillis = currentStart
-            calendar.add(Calendar.MONTH, -1)
-            val lastStart = calendar.timeInMillis
+            // 2. Geçmiş bütçe dönemi ile bu bütçe dönemini mukayese et (Aylık Gider Karşılaştırma Analizi)
+            val currentStartCal = Calendar.getInstance().apply {
+                val currentDay = get(Calendar.DAY_OF_MONTH)
+                if (currentDay < preferredDay) {
+                    add(Calendar.MONTH, -1)
+                }
+                val maxDays = getActualMaximum(Calendar.DAY_OF_MONTH)
+                set(Calendar.DAY_OF_MONTH, preferredDay.coerceAtMost(maxDays))
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            val currentStart = currentStartCal.timeInMillis
+
+            val currentEndCal = (currentStartCal.clone() as Calendar).apply {
+                add(Calendar.MONTH, 1)
+            }
+            val currentEnd = currentEndCal.timeInMillis
+
+            val lastStartCal = (currentStartCal.clone() as Calendar).apply {
+                add(Calendar.MONTH, -1)
+            }
+            val lastStart = lastStartCal.timeInMillis
             val lastEnd = currentStart
 
             val currentPayments = db.paymentDao().getPaymentsBetweenDatesSync(currentStart, currentEnd)
@@ -63,14 +96,14 @@ class EngagementWorker(private val context: Context, params: WorkerParameters) :
 
             val df = DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale("tr", "TR")))
 
-            val selectedTopic: EngagementTopic? = if (lastTotal > 0.0 && !recentTitles.any { it.contains("Analizi", true) || it.contains("İlerleme", true) || it.contains("Raporu", true) }) {
+            if (lastTotal > 0.0) {
                 val diff = currentTotal - lastTotal
                 val percent = (kotlin.math.abs(diff) / lastTotal) * 100
                 val percentStr = String.format(Locale("tr", "TR"), "%.1f", percent)
                 val diffFormatted = df.format(kotlin.math.abs(diff))
                 val currentFormatted = df.format(currentTotal)
 
-                if (diff > 0) {
+                val selectedTopic = if (diff > 0) {
                     EngagementTopic(
                         "⚠️ Aylık Gider Analizi & Uyarı",
                         "Bu ayki toplam giderleriniz ($currentFormatted ₺) geçen aya göre %$percentStr arttı. Detaylar ve bütçe dengeleme önerileri için dokunun.",
@@ -89,42 +122,9 @@ class EngagementWorker(private val context: Context, params: WorkerParameters) :
                         "• Bütçe Dengesi:\nHarcamalarınız kontrol altında ve geçen ayla benzer bir oranda ilerliyor. Bütçe Plus ile hedeflerinize sadık kalmaya devam edin."
                     )
                 }
-            } else {
-                null
-            }
-            
-            val finalTopic = selectedTopic ?: run {
-                // Alternatif Uzman İpuçları Havuzu (Son 30 günde gönderilmeyenler)
-                val candidateTopics = listOf(
-                    EngagementTopic(
-                        "💡 Akıllı Bütçe ve Tasarruf Stratejisi", 
-                        "Kişisel bütçenizi optimize etmek, gereksiz harcamaları kısmak ve acil durum fonu oluşturmak için güncel finansal stratejiler.",
-                        "• Bütçenizi Üçe Bölün (50/30/20 Kuralı):\n- %50 İhtiyaçlar: Kira, faturalar, market ve temel giderler.\n- %30 İstekler: Eğlence, dışarıda yemek, hobiler.\n- %20 Tasarruf: Birikim kasasına aktarılan tutarlar ve borç ödemeleri.\n\n• Bütçe Plus İpucu:\nGelir ve giderlerinizi düzenli kaydederek bütçe açıklarını önceden fark edebilir, tasarruf oranınızı her ay artırabilirsiniz."
-                    ),
-                    EngagementTopic(
-                        "🚗 Araç Bakımı ve Periyodik Kontroller", 
-                        "Araç ömrünü uzatan, beklenmedik arızaları ve büyük masrafları önleyen kritik periyodik bakım önerileri.",
-                        "• Periyodik Bakımda Neler Değişmeli?\nMotor yağı, yağ filtresi, hava filtresi, polen filtresi ve yakıt filtresi periyodik olarak yenilenmelidir.\n\n• Bütçe Plus Takibi:\nAracınızın bakım tarihlerini ve masraflarını Bütçe Plus uygulamasının Araç Yönetimi bölümünden takip ederek hiçbir bakımı kaçırmayın ve ani arıza maliyetlerinin önüne geçin."
-                    ),
-                    EngagementTopic(
-                        "⛽ Yakıt Ekonomisi ve Sürüş Teknikleri", 
-                        "Şehir içi ve şehir dışı sürüşlerde yakıt tüketimini düşüren ve motor verimliliğini artıran yöntemler.",
-                        "• Yakıt Tasarrufu İçin Altın Kurallar:\n1. Lastik Basınçları: Düşük lastik basıncı sürtünmeyi artırarak yakıt tüketimini %5-10 oranında artırır.\n2. Yumuşak Sürüş: Ani hızlanma ve sert frenlemeden kaçınmak yakıt ekonomisi sağlar.\n3. Rölantide Bekleme: Uzun duraklamalarda motoru kapatmak gereksiz yakıt harcanmasını önler."
-                    )
-                ).filter { topic -> recentTitles.none { it.contains(topic.title.take(15), true) } }
 
-                if (candidateTopics.isNotEmpty()) {
-                    candidateTopics.random()
-                } else {
-                    EngagementTopic(
-                        "💡 Bütçe Plus Finansal Yaşam Rehberi",
-                        "Bütçe dengesini korumak, araç masraflarını optimize etmek ve finansal hedeflere ulaşmak için güncel stratejiler.",
-                        "• Finansal Disiplin ve Takip:\nGelir ve giderlerinizi anlık olarak kaydederek hangi kategoriye ne kadar harcadığınızı kolayca analiz edebilir, Bütçe Plus ile geleceğinizi güvence altına alabilirsiniz."
-                    )
-                }
+                showEngagementNotification(selectedTopic.title, selectedTopic.message, selectedTopic.content)
             }
-
-            showEngagementNotification(finalTopic.title, finalTopic.message, finalTopic.content)
         } catch (e: Exception) {
             e.printStackTrace()
         }
