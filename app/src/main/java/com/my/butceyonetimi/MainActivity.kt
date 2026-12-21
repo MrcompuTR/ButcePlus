@@ -36,6 +36,7 @@ import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.toColorInt
 import androidx.core.view.GravityCompat
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.Lifecycle
