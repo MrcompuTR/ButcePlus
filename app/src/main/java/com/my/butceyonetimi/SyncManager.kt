@@ -1924,31 +1924,39 @@ class SyncManager(
         withContext(Dispatchers.IO) {
             for (change in snapshot.documentChanges) {
                 val reminder = parseReminderDocument(change.document) ?: continue
-                val vehicleRemoteId = change.document.getString("vehicleRemoteId") ?: continue
-                var vehicle = vehicleDao.getVehicleByRemoteId(vehicleRemoteId)
-                if (vehicle == null) {
-                    kotlinx.coroutines.delay(400)
-                    vehicle = vehicleDao.getVehicleByRemoteId(vehicleRemoteId)
+                val vehicleRemoteId = change.document.getString("vehicleRemoteId") ?: ""
+                val isDriverLicenseReminder = vehicleRemoteId == "DRIVER_LICENSE" || reminder.serviceName.contains("Sürücü Belgesi")
+
+                val vehicle = if (isDriverLicenseReminder) null else {
+                    var v = vehicleDao.getVehicleByRemoteId(vehicleRemoteId)
+                    if (v == null) {
+                        kotlinx.coroutines.delay(400)
+                        v = vehicleDao.getVehicleByRemoteId(vehicleRemoteId)
+                    }
+                    v
                 }
-                if (vehicle == null) continue
-                
+
+                if (!isDriverLicenseReminder && vehicle == null) continue
+
+                val targetVehicleId = if (isDriverLicenseReminder) -999 else vehicle!!.id
                 val maintenanceRemoteId = change.document.getString("maintenanceRemoteId")
                 val maintenanceId = maintenanceRemoteId?.let { vehicleDao.getMaintenanceByRemoteId(it)?.id }
-                
-                val finalReminder = reminder.copy(vehicleId = vehicle.id, maintenanceId = maintenanceId, maintenanceRemoteId = maintenanceRemoteId)
-                
+
+                val finalReminder = reminder.copy(vehicleId = targetVehicleId, maintenanceId = maintenanceId, maintenanceRemoteId = maintenanceRemoteId)
+
                 when (change.type) {
                     com.google.firebase.firestore.DocumentChange.Type.ADDED,
                     com.google.firebase.firestore.DocumentChange.Type.MODIFIED -> {
                         if (finalReminder.isDeleted) {
                             vehicleDao.getReminderByRemoteId(finalReminder.remoteId ?: "")?.let {
                                 vehicleDao.deleteReminder(it)
+                                notificationHelper.cancelVehicleReminder(it.id)
                             }
                             continue
                         }
                         val existing = vehicleDao.getReminderByRemoteId(finalReminder.remoteId ?: "")
                         if (existing != null && existing.updatedAt >= finalReminder.updatedAt) continue
-                        
+
                         val toUpdate = if (existing != null) {
                             finalReminder.copy(
                                 id = existing.id,
@@ -1956,11 +1964,16 @@ class SyncManager(
                                 maintenanceRemoteId = maintenanceRemoteId ?: existing.maintenanceRemoteId
                             )
                         } else finalReminder
-                        vehicleDao.insertReminder(toUpdate)
+                        val newId = vehicleDao.insertReminder(toUpdate)
+
+                        val vehicleName = if (isDriverLicenseReminder) "Sürücü Belgesi" else (vehicle?.name ?: "Araç")
+                        val plate = if (isDriverLicenseReminder) "Ehliyet Kayıtları" else (vehicle?.plate ?: "")
+                        notificationHelper.scheduleVehicleReminder(toUpdate.copy(id = newId.toInt()), vehicleName, plate)
                     }
                     com.google.firebase.firestore.DocumentChange.Type.REMOVED -> {
                         vehicleDao.getReminderByRemoteId(finalReminder.remoteId ?: "")?.let {
                             vehicleDao.deleteReminder(it)
+                            notificationHelper.cancelVehicleReminder(it.id)
                         }
                     }
                 }
@@ -1994,6 +2007,23 @@ class SyncManager(
                             license.copy(id = existing.id)
                         } else license
                         vehicleDao.insertDriverLicense(toUpdate)
+
+                        // Sürücü Belgesi hatırlatıcısını yerel veritabanında ve AlarmManager'da otomatik oluştur/güncelle
+                        val serviceName = "Sürücü Belgesi Yenileme (${license.licenseClass})"
+                        val existingReminders = vehicleDao.getRemindersByVehicleStatic(-999)
+                        val existingReminder = existingReminders.find { it.serviceName == serviceName }
+
+                        val reminderToUpdate = VehicleServiceReminder(
+                            id = existingReminder?.id ?: 0,
+                            vehicleId = -999,
+                            serviceName = serviceName,
+                            expiryDate = license.expiryDate,
+                            reminderDate = license.reminderDate,
+                            note = license.note ?: "Sürücü belgesi (${license.licenseClass} sınıfı) son geçerlilik tarihi",
+                            isDeleted = false
+                        )
+                        val newId = vehicleDao.insertReminder(reminderToUpdate)
+                        notificationHelper.scheduleVehicleReminder(reminderToUpdate.copy(id = newId.toInt()), "Sürücü Belgesi", "${license.licenseClass} Sınıfı")
                     }
                     com.google.firebase.firestore.DocumentChange.Type.REMOVED -> {
                         val existingList = vehicleDao.getAllDriverLicensesStatic()
@@ -2343,10 +2373,11 @@ class SyncManager(
 
     suspend fun syncReminderToCloud(reminder: VehicleServiceReminder) = withContext(NonCancellable) {
         val userId = getUserId() ?: return@withContext
-        val parentVehicle = withContext(Dispatchers.IO) {
+        val isDriverLicense = reminder.vehicleId == -999 || reminder.serviceName.contains("Sürücü Belgesi")
+        val parentVehicle = if (isDriverLicense) null else withContext(Dispatchers.IO) {
             vehicleDao.getAllVehiclesRawSync().find { it.id == reminder.vehicleId }
         }
-        val vehicleRemoteId = parentVehicle?.remoteId ?: ""
+        val vehicleRemoteId = if (isDriverLicense) "DRIVER_LICENSE" else (parentVehicle?.remoteId ?: "")
         val isShared = parentVehicle?.isShared ?: false
         val householdId = parentVehicle?.householdId ?: context.getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE).getString(Constants.KEY_HOUSEHOLD_ID, null)
 
