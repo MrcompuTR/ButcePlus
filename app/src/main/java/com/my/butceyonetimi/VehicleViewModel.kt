@@ -310,24 +310,26 @@ class VehicleViewModel @Inject constructor(
             notificationHelper.scheduleVehicleReminder(reminder.copy(id = id.toInt()), vehicle.name, vehicle.plate)
         }
 
-        // Egzoz Emisyon
-        vehicle.exhaustEmissionDate?.let { date ->
-            val expiryDate = Calendar.getInstance().apply {
-                timeInMillis = date
-                set(Calendar.HOUR_OF_DAY, 10)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }.timeInMillis
-            val reminder = VehicleServiceReminder(
-                vehicleId = vehicle.id,
-                serviceName = "Egzoz Emisyon Muayenesi",
-                expiryDate = expiryDate,
-                reminderDays = 30,
-                note = "Periyodik muayene yaklaşıyor"
-            )
-            val id = repository.insertReminder(reminder)
-            notificationHelper.scheduleVehicleReminder(reminder.copy(id = id.toInt()), vehicle.name, vehicle.plate)
+        // Egzoz Emisyon (Motosikletler muaftır)
+        if (vehicle.vehicleType != "Motosiklet") {
+            vehicle.exhaustEmissionDate?.let { date ->
+                val expiryDate = Calendar.getInstance().apply {
+                    timeInMillis = date
+                    set(Calendar.HOUR_OF_DAY, 10)
+                    set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }.timeInMillis
+                val reminder = VehicleServiceReminder(
+                    vehicleId = vehicle.id,
+                    serviceName = "Egzoz Emisyon Muayenesi",
+                    expiryDate = expiryDate,
+                    reminderDays = 30,
+                    note = "Periyodik muayene yaklaşıyor"
+                )
+                val id = repository.insertReminder(reminder)
+                notificationHelper.scheduleVehicleReminder(reminder.copy(id = id.toInt()), vehicle.name, vehicle.plate)
+            }
         }
     }
 
@@ -434,7 +436,15 @@ class VehicleViewModel @Inject constructor(
         updateOrAdd("Trafik Sigortası", oldVehicle.insuranceStartDate, newVehicle.insuranceStartDate)
         updateOrAdd("Kasko", oldVehicle.cascoStartDate, newVehicle.cascoStartDate)
         updateOrAdd("Araç Muayenesi", oldVehicle.inspectionDate, newVehicle.inspectionDate)
-        updateOrAdd("Egzoz Emisyon Muayenesi", oldVehicle.exhaustEmissionDate, newVehicle.exhaustEmissionDate)
+        if (newVehicle.vehicleType == "Motosiklet") {
+            val existingExhaust = reminders.find { it.serviceName == "Egzoz Emisyon Muayenesi" && !it.isDeleted }
+            if (existingExhaust != null) {
+                repository.deleteReminder(existingExhaust)
+                notificationHelper.cancelVehicleReminder(existingExhaust.id)
+            }
+        } else {
+            updateOrAdd("Egzoz Emisyon Muayenesi", oldVehicle.exhaustEmissionDate, newVehicle.exhaustEmissionDate)
+        }
     }
 
     /**

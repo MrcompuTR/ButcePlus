@@ -445,7 +445,7 @@ class VehicleHomeFragment : Fragment() {
             dialogBinding.dividerInspection.visibility = View.GONE
         }
 
-        if (vehicle.exhaustEmissionDate != null) {
+        if (vehicle.exhaustEmissionDate != null && vehicle.vehicleType != "Motosiklet") {
             dialogBinding.layoutVehicleDetailExhaust.visibility = View.VISIBLE
             dialogBinding.dividerExhaust.visibility = View.VISIBLE
             dialogBinding.tvVehicleDetailExhaust.text = "Egzoz Emisyon: ${sdf.format(Date(vehicle.exhaustEmissionDate))}"
@@ -639,6 +639,21 @@ class VehicleHomeFragment : Fragment() {
         var selectedInspectionDate: Long? = vehicle?.inspectionDate
         var selectedExhaustDate: Long? = vehicle?.exhaustEmissionDate
 
+        val updateExhaustVisibility = { type: String? ->
+            if (type == "Motosiklet") {
+                dialogBinding.tilVehicleExhaustEmissionDate.visibility = View.GONE
+                dialogBinding.tilVehicleExhaustEmissionDate.editText?.setText("")
+                selectedExhaustDate = null
+            } else {
+                dialogBinding.tilVehicleExhaustEmissionDate.visibility = View.VISIBLE
+            }
+        }
+
+        (dialogBinding.tilVehicleType.editText as? AutoCompleteTextView)?.setOnItemClickListener { _, _, position, _ ->
+            val selectedType = vehicleTypes[position]
+            updateExhaustVisibility(selectedType)
+        }
+
         fun setupDatePicker(til: com.google.android.material.textfield.TextInputLayout, getDate: () -> Long?, onDateSelected: (Long?) -> Unit) {
             val editText = til.editText!!
             
@@ -772,6 +787,7 @@ class VehicleHomeFragment : Fragment() {
             selectedCascoDate?.let { dialogBinding.tilVehicleCascoStartDate.editText?.setText(sdf.format(Date(it))) }
             selectedInspectionDate?.let { dialogBinding.tilVehicleInspectionDate.editText?.setText(sdf.format(Date(it))) }
             selectedExhaustDate?.let { dialogBinding.tilVehicleExhaustEmissionDate.editText?.setText(sdf.format(Date(it))) }
+            updateExhaustVisibility(vehicle.vehicleType)
         }
 
         dialogBinding.btnSaveVehicle.setOnClickListener {
@@ -825,12 +841,13 @@ class VehicleHomeFragment : Fragment() {
             val year = yearStr.toIntOrNull()
             val mileage = mileageStr.toIntOrNull() ?: 0
             val purchasePrice = purchasePriceStr.toDoubleOrNull()
+            val finalExhaustDate = if (vehicleType == "Motosiklet") null else selectedExhaustDate
             
             if (vehicle == null) {
                 viewModel.addVehicle(
                     name, plate, brand, model, year, fuelType, vehicleType, mileage,
                     chassis, engine, selectedRegDate, regSeries, null,
-                    selectedInsuranceDate, selectedCascoDate, selectedInspectionDate, selectedExhaustDate, purchasePrice,
+                    selectedInsuranceDate, selectedCascoDate, selectedInspectionDate, finalExhaustDate, purchasePrice,
                     insCompany, insPolicy, casCompany, casPolicy
                 )
                 context?.showCustomToast("Araç başarıyla eklendi", R.drawable.uygulama_logosu)
@@ -851,7 +868,7 @@ class VehicleHomeFragment : Fragment() {
                     insuranceStartDate = selectedInsuranceDate,
                     cascoStartDate = selectedCascoDate,
                     inspectionDate = selectedInspectionDate,
-                    exhaustEmissionDate = selectedExhaustDate,
+                    exhaustEmissionDate = finalExhaustDate,
                     purchasePrice = purchasePrice,
                     insuranceCompany = insCompany,
                     insurancePolicyNo = insPolicy,
