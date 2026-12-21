@@ -88,6 +88,19 @@ class VehicleViewModel @Inject constructor(
                         }
                     }
                 }
+
+                // Tüm aktif araç hatırlatıcılarını AlarmManager'a yeniden kaydet
+                try {
+                    val allVehiclesForAlarms = repository.getAllVehiclesRawSync().filter { !it.isDeleted }
+                    allVehiclesForAlarms.forEach { v ->
+                        val reminders = repository.getRemindersStatic(v.id)
+                        reminders.filter { !it.isCompleted && !it.isDeleted }.forEach { r ->
+                            notificationHelper.scheduleVehicleReminder(r, v.name, v.plate)
+                        }
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
             }
 
             repository.getAllVehicles().collect { list ->

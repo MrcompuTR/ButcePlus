@@ -271,10 +271,14 @@ class NotificationHelper @Inject constructor(
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
                 )
 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, remTime, pi)
-                } else {
-                    am.setExact(AlarmManager.RTC_WAKEUP, remTime, pi)
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, remTime, pi)
+                    } else {
+                        am.setExact(AlarmManager.RTC_WAKEUP, remTime, pi)
+                    }
+                } catch (e: SecurityException) {
+                    am.set(AlarmManager.RTC_WAKEUP, remTime, pi)
                 }
             }
         }
@@ -297,10 +301,14 @@ class NotificationHelper @Inject constructor(
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, reminder.expiryDate, piFull)
-            } else {
-                am.setExact(AlarmManager.RTC_WAKEUP, reminder.expiryDate, piFull)
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, reminder.expiryDate, piFull)
+                } else {
+                    am.setExact(AlarmManager.RTC_WAKEUP, reminder.expiryDate, piFull)
+                }
+            } catch (e: SecurityException) {
+                am.set(AlarmManager.RTC_WAKEUP, reminder.expiryDate, piFull)
             }
         }
     }
