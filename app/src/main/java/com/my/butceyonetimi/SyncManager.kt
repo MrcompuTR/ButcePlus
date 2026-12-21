@@ -93,6 +93,7 @@ class SyncManager(
     private var householdVehicleExpensesListener: ListenerRegistration? = null
     private var userRemindersListener: ListenerRegistration? = null
     private var householdRemindersListener: ListenerRegistration? = null
+    private var userDriverLicensesListener: ListenerRegistration? = null
     private var householdDocListener: ListenerRegistration? = null
     private var userDocListener: ListenerRegistration? = null
 
@@ -660,6 +661,14 @@ class SyncManager(
                 scope.launch(Dispatchers.IO) { processReminderSnapshotChanges(snapshot) }
             }
 
+        userDriverLicensesListener?.remove()
+        userDriverLicensesListener = firestore.collection(Constants.COLLECTION_USERS).document(userId)
+            .collection("driver_licenses")
+            .addSnapshotListener { snapshot, e ->
+                if (!isSyncingEnabled || e != null || snapshot == null) return@addSnapshotListener
+                scope.launch(Dispatchers.IO) { processDriverLicenseSnapshotChanges(snapshot) }
+            }
+
         householdPaymentsListener?.remove()
         householdPaymentsListener = null
         householdIncomesListener?.remove()
@@ -835,6 +844,7 @@ class SyncManager(
         householdVehicleExpensesListener?.remove()
         userRemindersListener?.remove()
         householdRemindersListener?.remove()
+        userDriverLicensesListener?.remove()
         householdDocListener?.remove()
     }
 
@@ -1955,6 +1965,97 @@ class SyncManager(
                     }
                 }
             }
+        }
+    }
+
+    private suspend fun processDriverLicenseSnapshotChanges(snapshot: QuerySnapshot) {
+        if (!isSyncingEnabled) return
+        withContext(Dispatchers.IO) {
+            for (change in snapshot.documentChanges) {
+                val license = parseDriverLicenseDocument(change.document) ?: continue
+                val remoteId = license.remoteId ?: continue
+
+                when (change.type) {
+                    com.google.firebase.firestore.DocumentChange.Type.ADDED,
+                    com.google.firebase.firestore.DocumentChange.Type.MODIFIED -> {
+                        if (license.isDeleted) {
+                            val existingList = vehicleDao.getAllDriverLicensesStatic()
+                            val existing = existingList.find { it.remoteId == remoteId }
+                            if (existing != null) {
+                                vehicleDao.updateDriverLicense(existing.copy(isDeleted = true))
+                            }
+                            continue
+                        }
+                        val existingList = vehicleDao.getAllDriverLicensesStatic()
+                        val existing = existingList.find { it.remoteId == remoteId || (it.licenseClass == license.licenseClass && it.licenseNumber == license.licenseNumber) }
+                        if (existing != null && existing.updatedAt >= license.updatedAt) continue
+
+                        val toUpdate = if (existing != null) {
+                            license.copy(id = existing.id)
+                        } else license
+                        vehicleDao.insertDriverLicense(toUpdate)
+                    }
+                    com.google.firebase.firestore.DocumentChange.Type.REMOVED -> {
+                        val existingList = vehicleDao.getAllDriverLicensesStatic()
+                        val existing = existingList.find { it.remoteId == remoteId }
+                        if (existing != null) {
+                            vehicleDao.updateDriverLicense(existing.copy(isDeleted = true))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun parseDriverLicenseDocument(doc: DocumentSnapshot): DriverLicense? {
+        val data = doc.data ?: return null
+        val remoteId = data["remoteId"] as? String ?: return null
+        return DriverLicense(
+            remoteId = remoteId,
+            licenseNumber = data["licenseNumber"] as? String ?: "",
+            licenseClass = data["licenseClass"] as? String ?: "",
+            expiryDate = (data["expiryDate"] as? Number)?.toLong() ?: 0L,
+            reminderDate = (data["reminderDate"] as? Number)?.toLong() ?: 0L,
+            note = data["note"] as? String,
+            createdAt = (data["createdAt"] as? Number)?.toLong() ?: System.currentTimeMillis(),
+            updatedAt = (data["updatedAt"] as? Number)?.toLong() ?: System.currentTimeMillis(),
+            createdBy = data["createdBy"] as? String,
+            isDeleted = data["isDeleted"] as? Boolean ?: false
+        )
+    }
+
+    suspend fun syncDriverLicenseToCloud(license: DriverLicense) = withContext(NonCancellable) {
+        val userId = getUserId() ?: return@withContext
+        val remoteId = license.remoteId ?: java.util.UUID.randomUUID().toString()
+        val l = license.copy(
+            remoteId = remoteId,
+            createdBy = license.createdBy ?: userId,
+            updatedAt = System.currentTimeMillis()
+        )
+
+        val docRef = firestore.collection(Constants.COLLECTION_USERS).document(userId)
+            .collection("driver_licenses").document(remoteId)
+
+        incrementSync()
+        try {
+            val licenseData = hashMapOf(
+                "remoteId" to l.remoteId,
+                "licenseNumber" to l.licenseNumber,
+                "licenseClass" to l.licenseClass,
+                "expiryDate" to l.expiryDate,
+                "reminderDate" to l.reminderDate,
+                "note" to l.note,
+                "createdAt" to l.createdAt,
+                "updatedAt" to l.updatedAt,
+                "createdBy" to l.createdBy,
+                "isDeleted" to l.isDeleted
+            )
+            docRef.set(licenseData).await()
+            AppLogger.d("SyncManager", "Driver license sync successful: $remoteId")
+        } catch (e: Exception) {
+            AppLogger.e("SyncManager", "Error syncing driver license to cloud", e)
+        } finally {
+            decrementSync()
         }
     }
 

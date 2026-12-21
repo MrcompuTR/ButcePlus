@@ -208,11 +208,17 @@ class VehicleRepository @Inject constructor(
     suspend fun getDriverLicenseById(id: Int): DriverLicense? = vehicleDao.getDriverLicenseById(id)
 
     suspend fun saveDriverLicense(license: DriverLicense): Long {
-        return vehicleDao.insertDriverLicense(license)
+        val remoteId = license.remoteId ?: java.util.UUID.randomUUID().toString()
+        val l = license.copy(remoteId = remoteId, updatedAt = System.currentTimeMillis())
+        val id = vehicleDao.insertDriverLicense(l)
+        val saved = l.copy(id = id.toInt())
+        syncManager.syncDriverLicenseToCloud(saved)
+        return id
     }
 
     suspend fun deleteDriverLicense(license: DriverLicense) {
         val deleted = license.copy(isDeleted = true, updatedAt = System.currentTimeMillis())
         vehicleDao.updateDriverLicense(deleted)
+        syncManager.syncDriverLicenseToCloud(deleted)
     }
 }
