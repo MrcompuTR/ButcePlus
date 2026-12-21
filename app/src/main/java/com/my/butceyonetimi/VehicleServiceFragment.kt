@@ -658,6 +658,33 @@ class VehicleServiceFragment : Fragment() {
             val reminderDate = if (isPreReminder) reminderSelection else 0L
             val note = dialogBinding.etServiceNote.text?.toString()?.takeIf { it.isNotBlank() }
 
+            val now = System.currentTimeMillis()
+
+            // 1. Geçmiş tarih kontrolü
+            if (currentSelection < now) {
+                context?.showCustomToast("Bitiş zamanı geçmiş bir tarih olamaz.")
+                return@setOnClickListener
+            }
+
+            if (isPreReminder) {
+                if (reminderDate < now) {
+                    context?.showCustomToast("Bildirim zamanı geçmiş bir tarih olamaz.")
+                    return@setOnClickListener
+                }
+                
+                if (reminderDate >= currentSelection) {
+                    context?.showCustomToast("Bildirim zamanı, bitiş tarihinden önce olmalıdır.")
+                    return@setOnClickListener
+                }
+                
+                val diffInMillis = currentSelection - reminderDate
+                val maxDiffInMillis = 60L * 24 * 60 * 60 * 1000 // 60 gün
+                if (diffInMillis > maxDiffInMillis) {
+                    context?.showCustomToast("Bildirim tarihi, bitiş tarihinden en fazla 60 gün önce olabilir.")
+                    return@setOnClickListener
+                }
+            }
+
             fun performSave() {
                 if (reminderToEdit != null) {
                     val updated = reminderToEdit.copy(
@@ -677,16 +704,7 @@ class VehicleServiceFragment : Fragment() {
                 dialog.dismiss()
             }
 
-            // Bugünün başlangıcını al (00:00:00)
-            val now = System.currentTimeMillis()
-
-            if (currentSelection < now || (isPreReminder && reminderDate < now)) {
-                showPastDateConfirmationDialog {
-                    performSave()
-                }
-            } else {
-                performSave()
-            }
+            performSave()
         }
 
         dialogBinding.btnCancelService.setOnClickListener {
