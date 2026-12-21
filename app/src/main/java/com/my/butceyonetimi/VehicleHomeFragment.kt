@@ -1143,8 +1143,12 @@ class VehicleHomeFragment : Fragment() {
 
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
-        // Belge Sınıfları Dropdown
-        val licenseClasses = arrayOf("B", "A2", "A", "A1", "B1", "C", "C1", "CE", "D", "D1", "F", "G", "Diğer")
+        // Türkiye'deki Tüm Resmi Sürücü Belgesi Sınıfları (Eksiksiz)
+        val licenseClasses = arrayOf(
+            "M", "A1", "A2", "A", "B1", "B", "BE", 
+            "C1", "C1E", "C", "CE", "D1", "D1E", "D", "DE", 
+            "F", "G", "Diğer"
+        )
         val classAdapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, licenseClasses)
         (dialogBinding.tilLicenseClass.editText as? AutoCompleteTextView)?.setAdapter(classAdapter)
 
@@ -1152,12 +1156,22 @@ class VehicleHomeFragment : Fragment() {
         val expiryCalendar = Calendar.getInstance()
         val reminderCalendar = Calendar.getInstance()
 
+        val existingLicense = viewModel.driverLicenses.value.firstOrNull { !it.isDeleted }
+
         if (license != null) {
             expiryCalendar.timeInMillis = license.expiryDate
             if (license.reminderDate > 0L) {
                 reminderCalendar.timeInMillis = license.reminderDate
             } else {
                 reminderCalendar.timeInMillis = license.expiryDate
+                reminderCalendar.add(Calendar.DAY_OF_YEAR, -30)
+            }
+        } else if (existingLicense != null) {
+            expiryCalendar.timeInMillis = existingLicense.expiryDate
+            if (existingLicense.reminderDate > 0L) {
+                reminderCalendar.timeInMillis = existingLicense.reminderDate
+            } else {
+                reminderCalendar.timeInMillis = existingLicense.expiryDate
                 reminderCalendar.add(Calendar.DAY_OF_YEAR, -30)
             }
         } else {
@@ -1189,9 +1203,14 @@ class VehicleHomeFragment : Fragment() {
             }
         } else {
             dialogBinding.tvDialogTitle.text = "🪪 Sürücü Belgesi Sınıfı Ekle"
-            val existingNumber = viewModel.driverLicenses.value.firstOrNull { !it.isDeleted }?.licenseNumber
-            if (!existingNumber.isNullOrBlank()) {
-                dialogBinding.etLicenseNumber.setText(existingNumber)
+            if (existingLicense != null) {
+                if (!existingLicense.licenseNumber.isBlank()) {
+                    dialogBinding.etLicenseNumber.setText(existingLicense.licenseNumber)
+                }
+                if (existingLicense.reminderDate > 0L) {
+                    dialogBinding.cbLicensePreReminder.isChecked = true
+                    dialogBinding.layoutLicenseReminderDateTime.visibility = View.VISIBLE
+                }
             }
         }
 
