@@ -2333,6 +2333,37 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
     }
 
+    private suspend fun getLatestApkUrl(latestTag: String): String {
+        return try {
+            val endpoint = if (latestTag.isNotBlank()) {
+                "https://api.github.com/repos/MrcompuTR/ButcePlus/releases/tags/$latestTag"
+            } else {
+                "https://api.github.com/repos/MrcompuTR/ButcePlus/releases/latest"
+            }
+            val url = java.net.URL(endpoint)
+            val connection = url.openConnection() as java.net.HttpURLConnection
+            connection.requestMethod = "GET"
+            connection.setRequestProperty("Accept", "application/vnd.github.v3+json")
+            connection.setRequestProperty("User-Agent", "Mozilla/5.0")
+            if (connection.responseCode == 200) {
+                val jsonStr = connection.inputStream.bufferedReader().use { it.readText() }
+                val downloadUrlTag = "\"browser_download_url\":\""
+                val startIndex = jsonStr.indexOf(downloadUrlTag)
+                if (startIndex != -1) {
+                    val endIndex = jsonStr.indexOf("\"", startIndex + downloadUrlTag.length)
+                    if (endIndex != -1) {
+                        return jsonStr.substring(startIndex + downloadUrlTag.length, endIndex)
+                    }
+                }
+            }
+            if (latestTag.isNotBlank()) "https://github.com/MrcompuTR/ButcePlus/releases/download/$latestTag/app-debug.apk"
+            else "https://github.com/MrcompuTR/ButcePlus/releases/latest/download/app-debug.apk"
+        } catch (e: Exception) {
+            if (latestTag.isNotBlank()) "https://github.com/MrcompuTR/ButcePlus/releases/download/$latestTag/app-debug.apk"
+            else "https://github.com/MrcompuTR/ButcePlus/releases/latest/download/app-debug.apk"
+        }
+    }
+
     private fun downloadAndInstallUpdate(latestTag: String = "") {
         val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_confirm_delete, null)
         val progressDialog = AlertDialog.Builder(this).setCancelable(false).create()
@@ -2370,11 +2401,7 @@ class MainActivity : AppCompatActivity() {
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val apkUrl = if (latestTag.isNotBlank()) {
-                    "https://github.com/MrcompuTR/ButcePlus/releases/download/$latestTag/app-debug.apk"
-                } else {
-                    "https://github.com/MrcompuTR/ButcePlus/releases/latest/download/app-debug.apk"
-                }
+                val apkUrl = getLatestApkUrl(latestTag)
 
                 var url = java.net.URL(apkUrl)
                 var connection = url.openConnection() as java.net.HttpURLConnection
@@ -2392,6 +2419,14 @@ class MainActivity : AppCompatActivity() {
                     connection.setRequestProperty("User-Agent", "Mozilla/5.0")
                     connection.connect()
                     responseCode = connection.responseCode
+                }
+
+                if (responseCode == 404) {
+                    withContext(Dispatchers.Main) {
+                        progressDialog.dismiss()
+                        showCustomToast("Güncelleme paketi GitHub sunucusunda hazırlanıyor (1-2 dk sürebilir). Lütfen birazdan tekrar deneyin.")
+                    }
+                    return@launch
                 }
 
                 if (responseCode != 200) {
