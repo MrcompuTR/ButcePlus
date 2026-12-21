@@ -124,18 +124,26 @@ class VehicleReminderAdapter(
 
     inner class ReminderViewHolder(private val binding: ItemVehicleTransactionBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(reminder: VehicleServiceReminder) {
-            val cal = Calendar.getInstance().apply {
-                timeInMillis = reminder.expiryDate
-                add(Calendar.DAY_OF_YEAR, -reminder.reminderDays)
+            val targetReminderTime = if (reminder.reminderDate > 0L) {
+                reminder.reminderDate
+            } else if (reminder.reminderDays > 0) {
+                val cal = Calendar.getInstance().apply {
+                    timeInMillis = reminder.expiryDate
+                    add(Calendar.DAY_OF_YEAR, -reminder.reminderDays)
+                }
+                cal.timeInMillis
+            } else {
+                0L
             }
-            val reminderDateStr = sdf.format(cal.time)
+            
+            val reminderDateStr = if (targetReminderTime > 0L) dateTimeSdf.format(Date(targetReminderTime)) else "Ayarlanmadı"
 
             binding.tvTransactionDesc.text = reminder.serviceName
             binding.tvTransactionDate.text = "Son Tarih: ${dateTimeSdf.format(Date(reminder.expiryDate))}"
-            binding.tvTransactionExtra.text = if (reminder.reminderDays > 0) {
-                "Hatırlatma: $reminderDateStr (${reminder.reminderDays} gün önce)"
+            binding.tvTransactionExtra.text = if (targetReminderTime > 0L) {
+                "Bildirim: $reminderDateStr"
             } else {
-                "Hatırlatma: $reminderDateStr"
+                "Bildirim Ayarlanmadı"
             }
             
             binding.tvTransactionValue.text = if (reminder.isCompleted) {
