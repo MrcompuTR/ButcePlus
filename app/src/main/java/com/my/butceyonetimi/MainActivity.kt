@@ -1053,6 +1053,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun getVersionPatch(versionStr: String): Int {
+        val clean = versionStr.replace("v", "").trim()
+        val parts = clean.split(".")
+        return if (parts.size >= 3) {
+            parts[2].toIntOrNull() ?: 0
+        } else {
+            clean.replace(Regex("[^0-9]"), "").toIntOrNull() ?: 0
+        }
+    }
+
     private fun checkForUpdatesSilently() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -1069,7 +1079,7 @@ class MainActivity : AppCompatActivity() {
                         val endIndex = jsonStr.indexOf("\"", startIndex + nameTag.length)
                         if (endIndex != -1) {
                             val latestTag = jsonStr.substring(startIndex + nameTag.length, endIndex)
-                            val latestNum = latestTag.replace(Regex("[^0-9]"), "").toIntOrNull() ?: 0
+                            val latestPatch = getVersionPatch(latestTag)
                             
                             val (currentVersionName, currentCode) = try {
                                 val pInfo = packageManager.getPackageInfo(packageName, 0)
@@ -1077,10 +1087,10 @@ class MainActivity : AppCompatActivity() {
                                 Pair(pInfo.versionName ?: "1.0.0", code)
                             } catch (e: Exception) { Pair("1.0.0", 0L) }
                             
-                            val currentNum = currentVersionName.replace(Regex("[^0-9]"), "").toIntOrNull() ?: currentCode.toInt()
+                            val currentPatch = getVersionPatch(currentVersionName).coerceAtLeast(currentCode.toInt())
 
                             withContext(Dispatchers.Main) {
-                                if (latestNum > currentNum) {
+                                if (latestPatch > currentPatch) {
                                     showUpdateAvailableDialog(latestTag)
                                 }
                             }
@@ -2270,7 +2280,7 @@ class MainActivity : AppCompatActivity() {
                         val endIndex = jsonStr.indexOf("\"", startIndex + nameTag.length)
                         if (endIndex != -1) {
                             val latestTag = jsonStr.substring(startIndex + nameTag.length, endIndex)
-                            val latestNum = latestTag.replace(Regex("[^0-9]"), "").toIntOrNull() ?: 0
+                            val latestPatch = getVersionPatch(latestTag)
                             
                             val (currentVersionName, currentCode) = try {
                                 val pInfo = packageManager.getPackageInfo(packageName, 0)
@@ -2278,10 +2288,10 @@ class MainActivity : AppCompatActivity() {
                                 Pair(pInfo.versionName ?: "1.0.0", code)
                             } catch (e: Exception) { Pair("1.0.0", 0L) }
                             
-                            val currentNum = currentVersionName.replace(Regex("[^0-9]"), "").toIntOrNull() ?: currentCode.toInt()
+                            val currentPatch = getVersionPatch(currentVersionName).coerceAtLeast(currentCode.toInt())
 
                             withContext(Dispatchers.Main) {
-                                if (latestNum > currentNum) {
+                                if (latestPatch > currentPatch) {
                                     showUpdateAvailableDialog(latestTag)
                                 } else {
                                     showCustomToast("Tebrikler, Bütçe Plus uygulamanız en son sürümde! (v$currentVersionName)")

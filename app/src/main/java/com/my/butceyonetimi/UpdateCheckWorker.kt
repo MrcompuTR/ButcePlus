@@ -14,9 +14,19 @@ import kotlinx.coroutines.withContext
 
 class UpdateCheckWorker(private val context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
+    private fun getVersionPatch(versionStr: String): Int {
+        val clean = versionStr.replace("v", "").trim()
+        val parts = clean.split(".")
+        return if (parts.size >= 3) {
+            parts[2].toIntOrNull() ?: 0
+        } else {
+            clean.replace(Regex("[^0-9]"), "").toIntOrNull() ?: 0
+        }
+    }
+
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         try {
-            val url = java.net.URL("https://api.github.com/repos/muratbey68/ButcePlus/tags")
+            val url = java.net.URL("https://api.github.com/repos/MrcompuTR/ButcePlus/tags")
             val connection = url.openConnection() as java.net.HttpURLConnection
             connection.requestMethod = "GET"
             connection.setRequestProperty("Accept", "application/vnd.github.v3+json")
@@ -29,7 +39,7 @@ class UpdateCheckWorker(private val context: Context, params: WorkerParameters) 
                     val endIndex = jsonStr.indexOf("\"", startIndex + nameTag.length)
                     if (endIndex != -1) {
                         val latestTag = jsonStr.substring(startIndex + nameTag.length, endIndex)
-                        val latestNum = latestTag.replace(Regex("[^0-9]"), "").toIntOrNull() ?: 0
+                        val latestPatch = getVersionPatch(latestTag)
 
                         val (currentVersionName, currentCode) = try {
                             val pInfo = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -37,9 +47,9 @@ class UpdateCheckWorker(private val context: Context, params: WorkerParameters) 
                             Pair(pInfo.versionName ?: "1.0.0", code)
                         } catch (e: Exception) { Pair("1.0.0", 0L) }
 
-                        val currentNum = currentVersionName.replace(Regex("[^0-9]"), "").toIntOrNull() ?: currentCode.toInt()
+                        val currentPatch = getVersionPatch(currentVersionName).coerceAtLeast(currentCode.toInt())
 
-                        if (latestNum > currentNum) {
+                        if (latestPatch > currentPatch) {
                             showUpdateNotification(latestTag)
                         }
                     }
