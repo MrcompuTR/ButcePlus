@@ -989,6 +989,31 @@ class VehicleHomeFragment : Fragment() {
         dialog.show()
     }
 
+    private fun showWheelTimePickerDialog(calendar: Calendar, onTimeSelected: () -> Unit) {
+        val dialogView = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_wheel_time_picker, null)
+        val npHour = dialogView.findViewById<android.widget.NumberPicker>(R.id.np_hour)
+        val npMinute = dialogView.findViewById<android.widget.NumberPicker>(R.id.np_minute)
+        val btnOk = dialogView.findViewById<View>(R.id.btn_ok)
+        val btnCancel = dialogView.findViewById<View>(R.id.btn_cancel)
+        
+        npHour.minValue = 0; npHour.maxValue = 23; npHour.value = calendar.get(Calendar.HOUR_OF_DAY)
+        npMinute.minValue = 0; npMinute.maxValue = 59; npMinute.value = calendar.get(Calendar.MINUTE)
+
+        val dialog = AlertDialog.Builder(requireContext()).setView(dialogView).create()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        btnOk.setOnClickListener {
+            calendar.set(Calendar.HOUR_OF_DAY, npHour.value)
+            calendar.set(Calendar.MINUTE, npMinute.value)
+            calendar.set(Calendar.SECOND, 0)
+            calendar.set(Calendar.MILLISECOND, 0)
+            onTimeSelected()
+            dialog.dismiss()
+        }
+        btnCancel.setOnClickListener { dialog.dismiss() }
+        dialog.show()
+    }
+
     private fun makeCopyable(view: View, label: String) {
         view.isClickable = true
         view.isFocusable = true
