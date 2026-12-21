@@ -13,7 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         Vehicle::class, VehicleMaintenance::class, VehicleExpense::class, VehicleServiceReminder::class,
         AppNotification::class
     ],
-    version = 32,
+    version = 33,
     exportSchema = false
 )
 abstract class PaymentDatabase : RoomDatabase() {
@@ -345,6 +345,12 @@ abstract class PaymentDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_32_33 = object : Migration(32, 33) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE vehicle_services ADD COLUMN reminderDate INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun getDatabase(context: Context): PaymentDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -359,7 +365,8 @@ abstract class PaymentDatabase : RoomDatabase() {
                     MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22,
                     MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25,
                     MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, 
-                    MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32
+                    MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31, 
+                    MIGRATION_31_32, MIGRATION_32_33
                 )
                 .fallbackToDestructiveMigration()
                 .build()

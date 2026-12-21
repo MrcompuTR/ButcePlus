@@ -264,9 +264,16 @@ class VehicleServiceFragment : Fragment() {
         val sdfDate = SimpleDateFormat("dd MMMM yyyy", Locale("tr", "TR"))
         val sdfFull = SimpleDateFormat("dd MMMM yyyy, HH:mm", Locale("tr", "TR"))
 
-        val reminderCal = Calendar.getInstance().apply {
-            timeInMillis = reminder.expiryDate
-            add(Calendar.DAY_OF_YEAR, -reminder.reminderDays)
+        val reminderTargetTime = if (reminder.reminderDate > 0L) {
+            reminder.reminderDate
+        } else if (reminder.reminderDays > 0) {
+            val cal = Calendar.getInstance().apply {
+                timeInMillis = reminder.expiryDate
+                add(Calendar.DAY_OF_YEAR, -reminder.reminderDays)
+            }
+            cal.timeInMillis
+        } else {
+            reminder.expiryDate
         }
 
         binding.tvDetailName.text = reminder.serviceName
@@ -291,7 +298,7 @@ class VehicleServiceFragment : Fragment() {
         binding.ivDetailTransactionDateIcon.setImageResource(R.drawable.ic_snooze_modern)
         binding.ivDetailTransactionDateIcon.setColorFilter("#4CAF50".toColorInt()) // Yeşil renk
 
-        val reminderTitle = "Hatırlatma Tarihi: ${sdfFull.format(reminderCal.time)}"
+        val reminderTitle = "Hatırlatma Tarihi: ${sdfFull.format(Date(reminderTargetTime))}"
         
         val typedValue = android.util.TypedValue()
         requireContext().theme.resolveAttribute(com.google.android.material.R.attr.colorPrimary, typedValue, true)
@@ -299,16 +306,6 @@ class VehicleServiceFragment : Fragment() {
 
         val spannable = android.text.SpannableStringBuilder().apply {
             append(reminderTitle)
-            if (reminder.reminderDays > 0) {
-                append("\n")
-                val start = length
-                append("(${reminder.reminderDays} gün önce hatırlatılacak)")
-                // Sadece alt bilgi (x gün önce) kısmına stil uygula
-                setSpan(android.text.style.StyleSpan(android.graphics.Typeface.ITALIC), start, length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-                setSpan(android.text.style.RelativeSizeSpan(0.85f), start, length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-                // Plaka rengi (Primary) ile aynı yap
-                setSpan(android.text.style.ForegroundColorSpan(plateColor), start, length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }
         }
         
         binding.tvDetailTransactionDate.text = spannable
@@ -554,21 +551,44 @@ class VehicleServiceFragment : Fragment() {
         var currentSelection = calendar.timeInMillis
         dialogBinding.tvSelectedDateTime.text = sdf.format(Date(currentSelection))
 
+        val reminderCalendar = Calendar.getInstance()
+        if (reminderToEdit != null) {
+            if (reminderToEdit.reminderDate > 0L) {
+                reminderCalendar.timeInMillis = reminderToEdit.reminderDate
+            } else if (reminderToEdit.reminderDays > 0) {
+                reminderCalendar.timeInMillis = reminderToEdit.expiryDate
+                reminderCalendar.add(Calendar.DAY_OF_YEAR, -reminderToEdit.reminderDays)
+            } else {
+                reminderCalendar.timeInMillis = reminderToEdit.expiryDate
+                reminderCalendar.add(Calendar.DAY_OF_YEAR, -1)
+            }
+        } else {
+            reminderCalendar.timeInMillis = currentSelection
+            reminderCalendar.add(Calendar.DAY_OF_YEAR, -1)
+        }
+        var reminderSelection = reminderCalendar.timeInMillis
+        val tvSelectedReminderDateTime = dialogBinding.root.findViewById<TextView>(R.id.tv_selected_reminder_date_time)
+        tvSelectedReminderDateTime?.text = sdf.format(Date(reminderSelection))
+
         if (reminderToEdit != null) {
             dialogBinding.tvDialogTitle.text = "Hatırlatıcıyı Düzenle"
             dialogBinding.tilServiceName.editText?.setText(reminderToEdit.serviceName)
-            dialogBinding.tilReminderDays.editText?.setText(reminderToEdit.reminderDays.toString())
             dialogBinding.etServiceNote.setText(reminderToEdit.note)
             dialogBinding.btnSaveService.text = "Güncelle"
             
-            if (reminderToEdit.reminderDays > 0) {
-                dialogBinding.cbPreReminder.isChecked = true
-                dialogBinding.tilReminderDays.visibility = View.VISIBLE
+            val layoutReminderDateTime = dialogBinding.root.findViewById<View>(R.id.layout_reminder_date_time)
+            if (reminderToEdit.reminderDays > 0 || reminderToEdit.reminderDate > 0L) {
+                val cbPreReminder = dialogBinding.root.findViewById<com.google.android.material.checkbox.MaterialCheckBox>(R.id.cb_pre_reminder)
+                cbPreReminder?.isChecked = true
+                layoutReminderDateTime?.visibility = View.VISIBLE
             }
         }
 
-        dialogBinding.cbPreReminder.setOnCheckedChangeListener { _, isChecked ->
-            dialogBinding.tilReminderDays.visibility = if (isChecked) View.VISIBLE else View.GONE
+        val cbPreReminder = dialogBinding.root.findViewById<com.google.android.material.checkbox.MaterialCheckBox>(R.id.cb_pre_reminder)
+        val layoutReminderDateTime = dialogBinding.root.findViewById<View>(R.id.layout_reminder_date_time)
+        
+        cbPreReminder?.setOnCheckedChangeListener { _, isChecked ->
+            layoutReminderDateTime?.visibility = if (isChecked) View.VISIBLE else View.GONE
         }
 
         // Add end icon visibility / TextWatcher logic for til_service_name and til_reminder_days
@@ -587,7 +607,6 @@ class VehicleServiceFragment : Fragment() {
         }
 
         setupClearIcon(dialogBinding.tilServiceName)
-        setupClearIcon(dialogBinding.tilReminderDays)
 
         dialogBinding.btnSelectDate.setOnClickListener {
             showWheelDatePickerDialog(calendar) { isCleared ->
@@ -608,10 +627,27 @@ class VehicleServiceFragment : Fragment() {
             }
         }
 
+        val btnSelectReminderDate = dialogBinding.root.findViewById<View>(R.id.btn_select_reminder_date)
+        btnSelectReminderDate?.setOnClickListener {
+            showWheelDatePickerDialog(reminderCalendar) { isCleared ->
+                if (!isCleared) {
+                    reminderSelection = reminderCalendar.timeInMillis
+                    tvSelectedReminderDateTime?.text = sdf.format(Date(reminderSelection))
+                }
+            }
+        }
+
+        val btnSelectReminderTime = dialogBinding.root.findViewById<View>(R.id.btn_select_reminder_time)
+        btnSelectReminderTime?.setOnClickListener {
+            showWheelTimePickerDialog(reminderCalendar) {
+                reminderSelection = reminderCalendar.timeInMillis
+                tvSelectedReminderDateTime?.text = sdf.format(Date(reminderSelection))
+            }
+        }
+
         dialogBinding.btnSaveService.setOnClickListener {
             val name = dialogBinding.tilServiceName.editText?.text.toString()
-            val isPreReminder = dialogBinding.cbPreReminder.isChecked
-            val daysStr = dialogBinding.tilReminderDays.editText?.text.toString()
+            val isPreReminder = cbPreReminder?.isChecked == true
 
             if (name.isBlank() || selectedVehicleId == null) {
                 val errorMsg = if (selectedVehicleId == null) "Lütfen bir araç seçin" else "Lütfen tüm alanları doldurun"
@@ -619,7 +655,7 @@ class VehicleServiceFragment : Fragment() {
                 return@setOnClickListener
             }
 
-            val days = if (isPreReminder) (daysStr.toIntOrNull() ?: 15) else 0
+            val reminderDate = if (isPreReminder) reminderSelection else 0L
             val note = dialogBinding.etServiceNote.text?.toString()?.takeIf { it.isNotBlank() }
 
             fun performSave() {
@@ -628,13 +664,14 @@ class VehicleServiceFragment : Fragment() {
                         vehicleId = selectedVehicleId ?: 0,
                         serviceName = name,
                         expiryDate = currentSelection,
-                        reminderDays = days,
+                        reminderDate = reminderDate,
+                        reminderDays = 0,
                         note = note
                     )
                     viewModel.updateReminder(updated)
                     context?.showCustomToast("Hatırlatıcı güncellendi")
                 } else {
-                    viewModel.addReminder(name, currentSelection, days, selectedVehicleId, note)
+                    viewModel.addReminder(name, currentSelection, reminderDate, selectedVehicleId, note)
                     context?.showCustomToast("Hatırlatıcı eklendi")
                 }
                 dialog.dismiss()
@@ -643,7 +680,7 @@ class VehicleServiceFragment : Fragment() {
             // Bugünün başlangıcını al (00:00:00)
             val now = System.currentTimeMillis()
 
-            if (currentSelection < now) {
+            if (currentSelection < now || (isPreReminder && reminderDate < now)) {
                 showPastDateConfirmationDialog {
                     performSave()
                 }

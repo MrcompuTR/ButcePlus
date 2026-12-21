@@ -800,14 +800,15 @@ class VehicleViewModel @Inject constructor(
         }
     }
 
-    fun addReminder(serviceName: String, expiryDate: Long, reminderDays: Int, vehicleId: Int? = null, note: String? = null) {
+    fun addReminder(serviceName: String, expiryDate: Long, reminderDate: Long, vehicleId: Int? = null, note: String? = null) {
         val vehicle = (if (vehicleId != null) _vehicles.value.find { it.id == vehicleId } else _selectedVehicle.value) ?: return
         viewModelScope.launch {
             val reminder = VehicleServiceReminder(
                 vehicleId = vehicle.id,
                 serviceName = serviceName,
                 expiryDate = expiryDate,
-                reminderDays = reminderDays,
+                reminderDate = reminderDate,
+                reminderDays = 0,
                 note = note
             )
             val newId = repository.insertReminder(reminder)

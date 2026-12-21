@@ -244,38 +244,45 @@ class NotificationHelper @Inject constructor(
     fun scheduleVehicleReminder(reminder: VehicleServiceReminder, vehicleName: String, plate: String) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         
-        // 1. Ön Hatırlatma (reminderDays > 0 ise)
-        if (reminder.reminderDays > 0 && !reminder.isCompleted) {
+        val targetReminderTime = if (reminder.reminderDate > 0L) {
+            reminder.reminderDate
+        } else if (reminder.reminderDays > 0) {
             val calendar = Calendar.getInstance().apply {
                 timeInMillis = reminder.expiryDate
                 add(Calendar.DAY_OF_YEAR, -reminder.reminderDays)
                 set(Calendar.SECOND, 0)
                 set(Calendar.MILLISECOND, 0)
             }
-            val remTime = calendar.timeInMillis
+            calendar.timeInMillis
+        } else {
+            0L
+        }
 
-            if (remTime > System.currentTimeMillis() && remTime != reminder.expiryDate) {
-                val intent = Intent(context, VehicleAlarmReceiver::class.java).apply {
-                    putExtra("reminder_id", reminder.id)
-                    putExtra("vehicle_name", vehicleName)
-                    putExtra("plate", plate)
-                    putExtra("service_name", reminder.serviceName)
-                    putExtra("expiry_date", reminder.expiryDate)
-                    putExtra("is_lead_time", true)
-                }
-                
-                val pi = PendingIntent.getBroadcast(
-                    context,
-                    reminder.id + 3000000,
-                    intent,
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-                )
+        if (targetReminderTime > System.currentTimeMillis() && !reminder.isCompleted) {
+            val intent = Intent(context, VehicleAlarmReceiver::class.java).apply {
+                putExtra("reminder_id", reminder.id)
+                putExtra("vehicle_name", vehicleName)
+                putExtra("plate", plate)
+                putExtra("service_name", reminder.serviceName)
+                putExtra("expiry_date", reminder.expiryDate)
+                putExtra("is_lead_time", true)
+            }
+            
+            val pi = PendingIntent.getBroadcast(
+                context,
+                reminder.id + 3000000,
+                intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
 
+            try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, remTime, pi)
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, targetReminderTime, pi)
                 } else {
-                    am.setExact(AlarmManager.RTC_WAKEUP, remTime, pi)
+                    am.setExact(AlarmManager.RTC_WAKEUP, targetReminderTime, pi)
                 }
+            } catch (e: SecurityException) {
+                am.set(AlarmManager.RTC_WAKEUP, targetReminderTime, pi)
             }
         }
 

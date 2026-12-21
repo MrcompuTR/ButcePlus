@@ -95,7 +95,8 @@ data class VehicleServiceReminder(
     val vehicleId: Int,
     val serviceName: String, // Muayene, Kasko, Trafik Sigortası
     val expiryDate: Long,
-    val reminderDays: Int = 15,
+    val reminderDays: Int = 0,
+    val reminderDate: Long = 0L,
     val isCompleted: Boolean = false,
     val maintenanceId: Int? = null,
     val maintenanceRemoteId: String? = null,
