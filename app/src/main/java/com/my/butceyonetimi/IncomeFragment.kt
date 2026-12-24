@@ -633,7 +633,6 @@ class IncomeFragment : Fragment() {
         
         applyAmountFormatting(etAmount)
 
-        var selectedDay = income?.dayOfMonth ?: 0
         if (selectedDay > 0) tvSelectedDate.text = "Gelir G\u00fcn\u00fc: Ay\u0131n $selectedDay. g\u00fcn\u00fc"
 
         val onDayClick = View.OnClickListener {

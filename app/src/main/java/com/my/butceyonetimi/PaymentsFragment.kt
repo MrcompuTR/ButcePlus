@@ -1115,49 +1115,6 @@ class PaymentsFragment : Fragment() {
         val cbIsSubscription = dialogView.findViewById<CheckBox>(R.id.cb_is_subscription)
         val tvCategoryLabel = dialogView.findViewById<TextView>(R.id.tv_category_label)
         val spinnerCategory = dialogView.findViewById<Spinner>(R.id.spinner_payment_category)
-
-        val format = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
-        tvSelectedDate.text = format.format(tempCalendar.time)
-
-        val onTitleMatched = { matchedTitle: String ->
-            val matchingPayments = allPayments.filter { 
-                stripInstallmentSuffix(it.name).equals(matchedTitle, ignoreCase = true) && !it.isDeleted && it.amount > 0 
-            }
-            if (matchingPayments.isNotEmpty()) {
-                if (etAmount.text.isNullOrBlank()) {
-                    val avgAmount = matchingPayments.map { it.amount }.average()
-                    val locale = Locale("tr", "TR")
-                    val symbols = DecimalFormatSymbols(locale).apply {
-                        groupingSeparator = '.'
-                        decimalSeparator = ','
-                    }
-                    val df = if (avgAmount % 1.0 == 0.0) DecimalFormat("#,###", symbols) else DecimalFormat("#,##0.00", symbols)
-                    etAmount.setText(df.format(avgAmount))
-                }
-
-                val frequentDay = matchingPayments.map {
-                    Calendar.getInstance().apply { timeInMillis = it.date }.get(Calendar.DAY_OF_MONTH)
-                }.groupBy { it }.maxByOrNull { it.value.size }?.key
-
-                if (frequentDay != null) {
-                    val maxDayInMonth = tempCalendar.getActualMaximum(Calendar.DAY_OF_MONTH)
-                    val targetDay = frequentDay.coerceAtMost(maxDayInMonth)
-                    tempCalendar.set(Calendar.DAY_OF_MONTH, targetDay)
-                    tvSelectedDate.text = format.format(tempCalendar.time)
-                }
-            }
-        }
-
-        SmartTextWatcher.applySuggestion(
-            editText = etName, 
-            suggestions = distinctNames, 
-            historyMap = historyMap,
-            onCategorySuggested = { suggestedCategory ->
-                val adapter = spinnerCategory.adapter
-                if (adapter != null) {
-                    for (i in 0 until adapter.count) {
-                        if (adapter.getItem(i).toString() == suggestedCategory) {
-                            spinnerCategory.setSelection(i)
                             break
                         }
                     }
@@ -1298,6 +1255,53 @@ class PaymentsFragment : Fragment() {
         }
         val format = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
         tvSelectedDate.text = format.format(tempCalendar.time)
+
+        val onTitleMatched = { matchedTitle: String ->
+            val matchingPayments = allPayments.filter { 
+                stripInstallmentSuffix(it.name).equals(matchedTitle, ignoreCase = true) && !it.isDeleted && it.amount > 0 
+            }
+            if (matchingPayments.isNotEmpty()) {
+                if (etAmount.text.isNullOrBlank()) {
+                    val avgAmount = matchingPayments.map { it.amount }.average()
+                    val locale = Locale("tr", "TR")
+                    val symbols = DecimalFormatSymbols(locale).apply {
+                        groupingSeparator = '.'
+                        decimalSeparator = ','
+                    }
+                    val df = if (avgAmount % 1.0 == 0.0) DecimalFormat("#,###", symbols) else DecimalFormat("#,##0.00", symbols)
+                    etAmount.setText(df.format(avgAmount))
+                }
+
+                val frequentDay = matchingPayments.map {
+                    Calendar.getInstance().apply { timeInMillis = it.date }.get(Calendar.DAY_OF_MONTH)
+                }.groupBy { it }.maxByOrNull { it.value.size }?.key
+
+                if (frequentDay != null) {
+                    val maxDayInMonth = tempCalendar.getActualMaximum(Calendar.DAY_OF_MONTH)
+                    val targetDay = frequentDay.coerceAtMost(maxDayInMonth)
+                    tempCalendar.set(Calendar.DAY_OF_MONTH, targetDay)
+                    tvSelectedDate.text = format.format(tempCalendar.time)
+                }
+            }
+        }
+
+        SmartTextWatcher.applySuggestion(
+            editText = etName, 
+            suggestions = distinctNames, 
+            historyMap = historyMap,
+            onCategorySuggested = { suggestedCategory ->
+                val adapter = spinnerCategory.adapter
+                if (adapter != null) {
+                    for (i in 0 until adapter.count) {
+                        if (adapter.getItem(i).toString() == suggestedCategory) {
+                            spinnerCategory.setSelection(i)
+                            break
+                        }
+                    }
+                }
+            },
+            onTitleMatched = onTitleMatched
+        )
 
         btnDate.setOnClickListener {
             dialogView.hideKeyboard()
