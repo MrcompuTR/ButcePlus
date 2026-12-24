@@ -28,9 +28,9 @@ class SmartTextWatcher {
             suggestions: List<String>, 
             isIncome: Boolean = false,
             historyMap: Map<String, String>? = null,
-            onCategorySuggested: ((String) -> Unit)? = null,
             onTitleMatched: ((String) -> Unit)? = null,
-            onResetDefaults: (() -> Unit)? = null
+            onResetDefaults: (() -> Unit)? = null,
+            onCategorySuggested: ((String) -> Unit)? = null
         ) {
             val watcher = object : TextWatcher {
                 private var isDeleting = false
