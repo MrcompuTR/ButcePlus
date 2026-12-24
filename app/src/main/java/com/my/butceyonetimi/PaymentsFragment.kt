@@ -1115,18 +1115,6 @@ class PaymentsFragment : Fragment() {
         val cbIsSubscription = dialogView.findViewById<CheckBox>(R.id.cb_is_subscription)
         val tvCategoryLabel = dialogView.findViewById<TextView>(R.id.tv_category_label)
         val spinnerCategory = dialogView.findViewById<Spinner>(R.id.spinner_payment_category)
-                            break
-                        }
-                    }
-                }
-            },
-            onTitleMatched = onTitleMatched
-        )
-
-        btnDate.setOnClickListener {
-            dialogView.hideKeyboard()
-            showWheelDatePickerDialog(tempCalendar) { tvSelectedDate.text = format.format(tempCalendar.time) }
-        }
         val layoutSubscriptionType = dialogView.findViewById<View>(R.id.layout_subscription_type)
         val spinnerSubscriptionType = dialogView.findViewById<Spinner>(R.id.spinner_subscription_type)
         val spinnerCurrency = dialogView.findViewById<Spinner>(R.id.spinner_payment_currency)
