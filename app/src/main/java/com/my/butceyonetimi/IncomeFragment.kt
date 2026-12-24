@@ -509,6 +509,13 @@ class IncomeFragment : Fragment() {
             }
         }
 
+        val onIncomeResetDefaults = {
+            etAmount.setText("")
+            spinnerCategory.setSelection(0)
+            selectedDay = 0
+            dialogView.findViewById<TextView>(R.id.tv_selected_date)?.text = "Gelir Günü Seçin (Zorunlu)"
+        }
+
         SmartTextWatcher.applySuggestion(
             editText = etName, 
             suggestions = distinctNames, 
@@ -524,7 +531,8 @@ class IncomeFragment : Fragment() {
                     }
                 }
             },
-            onTitleMatched = onIncomeTitleMatched
+            onTitleMatched = onIncomeTitleMatched,
+            onResetDefaults = onIncomeResetDefaults
         )
 
         etName.setOnTouchListener(null)

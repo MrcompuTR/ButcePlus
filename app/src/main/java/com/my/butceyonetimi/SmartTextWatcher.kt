@@ -29,12 +29,14 @@ class SmartTextWatcher {
             isIncome: Boolean = false,
             historyMap: Map<String, String>? = null,
             onCategorySuggested: ((String) -> Unit)? = null,
-            onTitleMatched: ((String) -> Unit)? = null
+            onTitleMatched: ((String) -> Unit)? = null,
+            onResetDefaults: (() -> Unit)? = null
         ) {
             val watcher = object : TextWatcher {
                 private var isDeleting = false
                 private var lastSuggestion: String? = null
                 private var selectionAtEndBeforeChange = false
+                private var hasAutoFilled = false
 
                 private fun findCategory(name: String): String? {
                     // 1. Try history first
@@ -51,7 +53,13 @@ class SmartTextWatcher {
                 }
 
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                    if (isDeleting) return
+                    if (isDeleting) {
+                        if (hasAutoFilled) {
+                            hasAutoFilled = false
+                            onResetDefaults?.invoke()
+                        }
+                        return
+                    }
                     
                     // Space character: if a suggestion was active, commit it
                     if (selectionAtEndBeforeChange && count == 1 && s?.get(start) == ' ') {
@@ -64,6 +72,7 @@ class SmartTextWatcher {
                             findCategory(suggestion)?.let { category ->
                                 onCategorySuggested?.invoke(category)
                             }
+                            hasAutoFilled = true
                             onTitleMatched?.invoke(suggestion)
                             
                             editText.addTextChangedListener(this)
@@ -72,7 +81,13 @@ class SmartTextWatcher {
                 }
 
                 override fun afterTextChanged(s: Editable?) {
-                    if (isDeleting || s.isNullOrEmpty()) return
+                    if (isDeleting || s.isNullOrEmpty()) {
+                        if (s.isNullOrEmpty() && hasAutoFilled) {
+                            hasAutoFilled = false
+                            onResetDefaults?.invoke()
+                        }
+                        return
+                    }
                     val text = s.toString()
                     
                     // Continuous category suggestion check (even without full name match)
@@ -95,11 +110,18 @@ class SmartTextWatcher {
                         findCategory(match)?.let { category ->
                             onCategorySuggested?.invoke(category)
                         }
+                        hasAutoFilled = true
                         onTitleMatched?.invoke(match)
                     } else {
                         val exactMatch = suggestions.find { it.equals(text, ignoreCase = true) }
                         if (exactMatch != null) {
+                            hasAutoFilled = true
                             onTitleMatched?.invoke(exactMatch)
+                        } else {
+                            if (hasAutoFilled) {
+                                hasAutoFilled = false
+                                onResetDefaults?.invoke()
+                            }
                         }
                         lastSuggestion = null
                     }

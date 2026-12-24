@@ -1273,6 +1273,13 @@ class PaymentsFragment : Fragment() {
             }
         }
 
+        val onResetDefaults = {
+            etAmount.setText("")
+            spinnerCategory.setSelection(0)
+            tempCalendar.timeInMillis = defaultTime
+            tvSelectedDate.text = format.format(tempCalendar.time)
+        }
+
         SmartTextWatcher.applySuggestion(
             editText = etName, 
             suggestions = distinctNames, 
@@ -1288,7 +1295,8 @@ class PaymentsFragment : Fragment() {
                     }
                 }
             },
-            onTitleMatched = onTitleMatched
+            onTitleMatched = onTitleMatched,
+            onResetDefaults = onResetDefaults
         )
 
         btnDate.setOnClickListener {
