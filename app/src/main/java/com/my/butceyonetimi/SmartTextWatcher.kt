@@ -28,7 +28,8 @@ class SmartTextWatcher {
             suggestions: List<String>, 
             isIncome: Boolean = false,
             historyMap: Map<String, String>? = null,
-            onCategorySuggested: ((String) -> Unit)? = null
+            onCategorySuggested: ((String) -> Unit)? = null,
+            onTitleMatched: ((String) -> Unit)? = null
         ) {
             val watcher = object : TextWatcher {
                 private var isDeleting = false
@@ -63,6 +64,7 @@ class SmartTextWatcher {
                             findCategory(suggestion)?.let { category ->
                                 onCategorySuggested?.invoke(category)
                             }
+                            onTitleMatched?.invoke(suggestion)
                             
                             editText.addTextChangedListener(this)
                         }
@@ -93,7 +95,12 @@ class SmartTextWatcher {
                         findCategory(match)?.let { category ->
                             onCategorySuggested?.invoke(category)
                         }
+                        onTitleMatched?.invoke(match)
                     } else {
+                        val exactMatch = suggestions.find { it.equals(text, ignoreCase = true) }
+                        if (exactMatch != null) {
+                            onTitleMatched?.invoke(exactMatch)
+                        }
                         lastSuggestion = null
                     }
                 }

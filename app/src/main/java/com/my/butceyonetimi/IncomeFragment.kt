@@ -478,20 +478,54 @@ class IncomeFragment : Fragment() {
         val spinnerCategory = dialogView.findViewById<Spinner>(R.id.spinner_payment_category)
 
         // Öneri listesini ViewModel'den al (Gözlemlediğimiz için artık dolu gelecek)
-        val namesFromAll = incomeViewModel.allIncomes.value?.map { it.name } ?: emptyList()
+        val allIncomes = incomeViewModel.allIncomes.value ?: emptyList()
+        val namesFromAll = allIncomes.map { it.name }
         val distinctNames = namesFromAll.filterNotNull().distinct().filter { it.isNotBlank() }
 
-        SmartTextWatcher.applySuggestion(etName, distinctNames, isIncome = true) { suggestedCategory ->
-            val adapter = spinnerCategory.adapter
-            if (adapter != null) {
-                for (i in 0 until adapter.count) {
-                    if (adapter.getItem(i).toString() == suggestedCategory) {
-                        spinnerCategory.setSelection(i)
-                        break
+        var selectedDay = income?.dayOfMonth ?: 0
+
+        val onIncomeTitleMatched = { matchedTitle: String ->
+            val matchingIncomes = allIncomes.filter { 
+                it.name.equals(matchedTitle, ignoreCase = true) && !it.isDeleted && it.amount > 0 
+            }
+            if (matchingIncomes.isNotEmpty()) {
+                if (etAmount.text.isNullOrBlank()) {
+                    val avgAmount = matchingIncomes.map { it.amount }.average()
+                    val locale = Locale("tr", "TR")
+                    val symbols = DecimalFormatSymbols(locale).apply {
+                        groupingSeparator = '.'
+                        decimalSeparator = ','
                     }
+                    val df = if (avgAmount % 1.0 == 0.0) DecimalFormat("#,###", symbols) else DecimalFormat("#,##0.00", symbols)
+                    etAmount.setText(df.format(avgAmount))
+                }
+
+                val frequentDay = matchingIncomes.map { it.dayOfMonth }.filter { it > 0 }.groupBy { it }.maxByOrNull { it.value.size }?.key
+
+                if (frequentDay != null) {
+                    selectedDay = frequentDay
+                    dialogView.findViewById<TextView>(R.id.tv_selected_date)?.text = "Gelir Günü: Ayın $frequentDay. günü"
                 }
             }
         }
+
+        SmartTextWatcher.applySuggestion(
+            editText = etName, 
+            suggestions = distinctNames, 
+            isIncome = true,
+            onCategorySuggested = { suggestedCategory ->
+                val adapter = spinnerCategory.adapter
+                if (adapter != null) {
+                    for (i in 0 until adapter.count) {
+                        if (adapter.getItem(i).toString() == suggestedCategory) {
+                            spinnerCategory.setSelection(i)
+                            break
+                        }
+                    }
+                }
+            },
+            onTitleMatched = onIncomeTitleMatched
+        )
 
         etName.setOnTouchListener(null)
 
