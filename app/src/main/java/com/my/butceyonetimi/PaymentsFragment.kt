@@ -1261,7 +1261,7 @@ class PaymentsFragment : Fragment() {
                 }
 
                 val frequentDay = matchingPayments.map {
-                    Calendar.getInstance().apply { timeInMillis = it.date }.get(Calendar.DAY_OF_MONTH)
+                    Calendar.getInstance().apply { timeInMillis = it.paymentDate }.get(Calendar.DAY_OF_MONTH)
                 }.groupBy { it }.maxByOrNull { it.value.size }?.key
 
                 if (frequentDay != null) {
